@@ -1,0 +1,91 @@
+{
+  "updated_at": "2026-11-16T22:05:33+00:00",
+  "activity_count": 0,
+  "source_count": 7,
+  "sources": [
+    {
+      "name": "Concertos do Xacobeo — API oficial de eventos",
+      "type": "tribe_api",
+      "enabled": true,
+      "status": "ok",
+      "last_checked": "2026-11-16T22:05:24+00:00",
+      "fetched": 16,
+      "inserted": 0,
+      "updated": 0,
+      "skipped": 16,
+      "disabled_reason": ""
+    },
+    {
+      "name": "Axenda de Cultura de Galicia — Calendario ICS oficial",
+      "type": "ics",
+      "enabled": true,
+      "status": "ok",
+      "last_checked": "2026-11-16T22:05:25+00:00",
+      "fetched": 117,
+      "inserted": 0,
+      "updated": 0,
+      "skipped": 117,
+      "disabled_reason": ""
+    },
+    {
+      "name": "Axenda de Cultura de Galicia — RSS oficial",
+      "type": "rss",
+      "enabled": true,
+      "status": "ok",
+      "last_checked": "2026-11-16T22:05:25+00:00",
+      "fetched": 50,
+      "inserted": 0,
+      "updated": 0,
+      "skipped": 50,
+      "disabled_reason": ""
+    },
+    {
+      "name": "Axenda de Cultura de Galicia — API JSON (pendiente de prueba HTTPS)",
+      "type": "cultura_api",
+      "enabled": false,
+      "status": "pending",
+      "last_checked": "",
+      "fetched": 0,
+      "inserted": 0,
+      "updated": 0,
+      "skipped": 0,
+      "disabled_reason": "Desactivada tras recibir HTTP 403 en una prueba manual del 15/11/2026. No intentar eludir el bloqueo; revalidar solo si la Xunta publica una vía de acceso autorizada."
+    },
+    {
+      "name": "Turismo de Santiago — agenda de música urbana (JSON-LD pendiente de validar)",
+      "type": "jsonld",
+      "enabled": false,
+      "status": "pending",
+      "last_checked": "",
+      "fetched": 0,
+      "inserted": 0,
+      "updated": 0,
+      "skipped": 0,
+      "disabled_reason": ""
+    },
+    {
+      "name": "Turismo de Ourense — agenda (JSON-LD pendiente de validar)",
+      "type": "jsonld",
+      "enabled": false,
+      "status": "pending",
+      "last_checked": "",
+      "fetched": 0,
+      "inserted": 0,
+      "updated": 0,
+      "skipped": 0,
+      "disabled_reason": ""
+    },
+    {
+      "name": "Oazis — música en Vigo (JSON-LD pendiente de validar; fuente secundaria)",
+      "type": "jsonld",
+      "enabled": false,
+      "status": "pending",
+      "last_checked": "",
+      "fetched": 0,
+      "inserted": 0,
+      "updated": 0,
+      "skipped": 0,
+      "disabled_reason": ""
+    }
+  ]
+}

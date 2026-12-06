@@ -250,7 +250,7 @@ class Handler(SimpleHTTPRequestHandler):
             # Preferencias públicas de visualización y avisos (sin secretos). Vacío = agenda neutra.
             try: prof = core.get_profile()
             except ValueError as exc: return self.send_json(500, {"error": str(exc)})
-            return self.send_json(200, {k: prof[k] for k in ("name", "highlight", "notify", "show_others")})
+            return self.send_json(200, {k: prof[k] for k in ("name", "highlight", "notify", "show_others", "example")})
         if path == "/api/categories":
             return self.send_json(200, {"categories": core.get_categories()})
         if path == "/api/instance":

@@ -113,19 +113,49 @@ def notify_events(mark_only=False):
     return len(new)
 
 
+def _candidates(profile):
+    """Filas que podrían avisarse. Con profile.reach: lo que cae en tus niveles de interés Y dentro de tu alcance actual.
+    Sin reach: las categorías de profile.notify. None = nada que avisar por configuración."""
+    from datetime import date
+    today = date.today().isoformat()
+    if profile.get("reach"):
+        if not profile["notify_tiers"]:
+            print("profile.notify_tiers vacío: sin avisos de actividades."); return None
+        import relevance
+        tiers = relevance.notifiable_tiers(profile)
+        with core.connect() as db:
+            marks = {r["id"]: dict(r) for r in db.execute("SELECT id,notified_at,notified_status,legacy_event_id,created_at FROM activities")}
+        rows = []
+        for a in relevance.enrich(core.get_activities(unlimited=True), profile):
+            m = marks.get(a["id"])
+            if m and m["legacy_event_id"] is None and a["tier"] in tiers and a["in_reach"] and a["starts_at"][:10] >= today:
+                rows.append({**a, "notified_at": m["notified_at"], "notified_status": m["notified_status"], "created_at": m["created_at"]})
+        return sorted(rows, key=lambda r: r["created_at"] or "")
+    cats = [x for x in profile["notify"] if x]
+    if not cats:
+        print("profile.notify vacío: sin avisos de actividades."); return None
+    marks = ",".join("?" for _ in cats)
+    with core.connect() as db:
+        return [dict(r) for r in db.execute(
+            f"""SELECT DISTINCT a.* FROM activities a JOIN activity_categories ac ON ac.activity_id=a.id
+                WHERE ac.category_id IN ({marks}) AND a.review!='rejected' AND a.legacy_event_id IS NULL AND substr(a.starts_at,1,10)>=?
+                ORDER BY a.created_at""", (*cats, today))]
+
+
+def _detail(r):
+    """«Vigo · 2026-12-05 · 9 km · Sigues a Hard GZ»: lo que necesitas para decidir sin abrir nada."""
+    parts = [r["municipality"], r["starts_at"][:10]]
+    if r.get("distance_km") is not None: parts.append(f'{r["distance_km"]:.0f} km')
+    if r.get("why"): parts.append(r["why"][0])
+    return " · ".join(parts)
+
+
 def notify_activities(mark_only=False):
     """Avisa de actividades de las categorías de profile.notify: nuevas y cambios a cancelado/aplazado de las ya avisadas.
     Sin categorías en notify no se avisa de nada. Lo que ya proyecta un evento heredado no se repite."""
-    from datetime import date
-    cats = [x for x in core.get_profile()["notify"] if x]
-    if not cats:
-        print("profile.notify vacío: sin avisos de actividades."); return 0
-    marks = ",".join("?" for _ in cats)
-    with core.connect() as db:
-        rows = [dict(r) for r in db.execute(
-            f"""SELECT DISTINCT a.* FROM activities a JOIN activity_categories ac ON ac.activity_id=a.id
-                WHERE ac.category_id IN ({marks}) AND a.review!='rejected' AND a.legacy_event_id IS NULL AND substr(a.starts_at,1,10)>=?
-                ORDER BY a.created_at""", (*cats, date.today().isoformat()))]
+    rows = _candidates(core.get_profile())
+    if rows is None:
+        return 0
     new = [r for r in rows if r["notified_at"] is None]
     announce = [r for r in new if r["status"] == "scheduled"]
     changed = [r for r in rows if r["notified_at"] is not None and r["status"] in ("cancelled", "postponed")
@@ -138,11 +168,11 @@ def notify_activities(mark_only=False):
             print("Push sin configurar (python push.py genkeys); las actividades quedan pendientes."); return 0
         for r in changed:
             word = "CANCELADO" if r["status"] == "cancelled" else "APLAZADO"
-            sent_total += _send({"title": f'{word}: {r["title"][:80]}', "body": f'{r["municipality"]} · {r["starts_at"][:10]}. Revisa la fuente.',
+            sent_total += _send({"title": f'{word}: {r["title"][:80]}', "body": _detail(r) + ". Revisa la fuente.",
                                  "url": r["source_url"] or "/"})[0]
         if 0 < len(announce) <= 3:
             for r in announce:
-                sent_total += _send({"title": f'Nuevo: {r["title"][:80]}', "body": f'{r["municipality"]} · {r["starts_at"][:10]}',
+                sent_total += _send({"title": f'Nuevo: {r["title"][:80]}', "body": _detail(r),
                                      "url": r["source_url"] or "/"})[0]
         elif announce:
             sent_total += _send({"title": f"{len(announce)} actividades nuevas en Rúa",

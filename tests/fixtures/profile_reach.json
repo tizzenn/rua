@@ -1,0 +1,194 @@
+{
+  "_nota": "CONFIGURACIÓN PERSONAL (no es un ejemplo). reach = hasta dónde voy; follow = artistas que sigo (voy aunque esté lejos y me avisan); affine = mis temas (interests); discover = grupos que no conozco, en salas donde suele haber lo que me gusta. Cambios de época/modo: reach.seasons y reach.modes. Para otro lugar o público: python configure.py --help",
+  "name": "Mi agenda de rap",
+  "example": false,
+  "highlight": [
+    "rap"
+  ],
+  "notify": [
+    "rap"
+  ],
+  "show_others": false,
+  "notify_tiers": [
+    "followed",
+    "affine"
+  ],
+  "follow": [
+    "Hard GZ",
+    {
+      "name": "Los Niños del Caminito",
+      "aliases": [
+        "LNDC"
+      ]
+    }
+  ],
+  "discover": {
+    "category": "musica",
+    "min_events": 3,
+    "min_share": 0.3
+  },
+  "reach": {
+    "anchors": [
+      {
+        "place": "Ourense",
+        "km": 25
+      },
+      {
+        "place": "Vigo",
+        "km": 25
+      },
+      {
+        "place": "Santiago de Compostela",
+        "km": 25
+      },
+      {
+        "place": "Lugo",
+        "km": 25
+      },
+      {
+        "place": "A Coruña",
+        "km": 15,
+        "modes": [
+          "escapada"
+        ]
+      }
+    ],
+    "tiers": {
+      "followed": 250,
+      "affine": 1.0,
+      "discover": 0.6
+    },
+    "seasons": [
+      {
+        "months": [
+          11,
+          12,
+          1,
+          2
+        ],
+        "factor": 0.7
+      }
+    ],
+    "modes": {
+      "escapada": 2.0
+    },
+    "mode": "normal",
+    "ingest_km": 150
+  },
+  "interests": {
+    "rap": {
+      "keywords": [
+        "rap",
+        "trap",
+        "drill",
+        "hip hop",
+        "hiphop",
+        "freestyle",
+        "batalla de gallos",
+        "boom bap",
+        "cypher",
+        "rapero",
+        "rapera",
+        "rapeiro",
+        "rapeira",
+        "underground"
+      ],
+      "artists_file": "artists.json",
+      "requires_category": "musica"
+    }
+  },
+  "category_rules": {
+    "musica": [
+      "concierto",
+      "concerto",
+      "recital",
+      "música",
+      "musica",
+      "festival de música"
+    ],
+    "clasica-jazz": [
+      "jazz",
+      "sinfónica",
+      "sinfonica",
+      "orquestra",
+      "orquesta",
+      "coral"
+    ],
+    "rock": [
+      "rock",
+      "metal",
+      "punk"
+    ],
+    "electronica": [
+      "electrónica",
+      "electronica",
+      "dj set",
+      "techno"
+    ],
+    "teatro": [
+      "teatro",
+      "danza",
+      "contacontos",
+      "contacuentos",
+      "monólogo",
+      "monologo",
+      "títeres",
+      "titeres"
+    ],
+    "cine": [
+      "cine",
+      "filme",
+      "película",
+      "pelicula",
+      "documental",
+      "curtametraxe"
+    ],
+    "exposiciones": [
+      "exposición",
+      "exposicion",
+      "mostra",
+      "inauguración",
+      "inauguracion"
+    ],
+    "talleres": [
+      "taller",
+      "obradoiro",
+      "curso"
+    ],
+    "charlas": [
+      "charla",
+      "conferencia",
+      "xornada",
+      "xornadas",
+      "congreso",
+      "presentación do libro",
+      "presentacion del libro"
+    ],
+    "rutas": [
+      "ruta",
+      "sendeirismo",
+      "paseo guiado"
+    ],
+    "running-trail": [
+      "carreira",
+      "carrera popular",
+      "trail",
+      "maratón",
+      "maraton"
+    ],
+    "ciclismo": [
+      "ciclismo",
+      "bicicleta",
+      "btt"
+    ],
+    "fiestas-ferias": [
+      "festa",
+      "feira",
+      "romaría",
+      "romeria",
+      "magosto",
+      "entroido",
+      "carnaval"
+    ]
+  }
+}

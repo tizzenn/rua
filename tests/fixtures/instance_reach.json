@@ -1,0 +1,26 @@
+{
+  "name": "Mi agenda",
+  "description": "Conciertos y eventos cerca de Ourense, Vigo, Santiago y Lugo",
+  "geographic_mode": "reach",
+  "municipalities": [
+    "Ourense",
+    "Vigo",
+    "Santiago de Compostela",
+    "Lugo"
+  ],
+  "default_radius_km": 25,
+  "timezone": "Europe/Madrid",
+  "allow_public_registration": false,
+  "federation_enabled": false,
+  "municipality_aliases": {
+    "Orense": "Ourense",
+    "Santiago": "Santiago de Compostela",
+    "Compostela": "Santiago de Compostela"
+  },
+  "provinces": [
+    "Ourense",
+    "Pontevedra",
+    "A Coruña",
+    "Lugo"
+  ]
+}

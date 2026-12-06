@@ -1,0 +1,148 @@
+{
+  "categories": [
+    {
+      "id": "cultura",
+      "name": "Cultura",
+      "parent_id": null,
+      "enabled": 1
+    },
+    {
+      "id": "deporte",
+      "name": "Deporte",
+      "parent_id": null,
+      "enabled": 1
+    },
+    {
+      "id": "formacion",
+      "name": "Formación y aprendizaje",
+      "parent_id": null,
+      "enabled": 1
+    },
+    {
+      "id": "musica",
+      "name": "Música",
+      "parent_id": null,
+      "enabled": 1
+    },
+    {
+      "id": "naturaleza",
+      "name": "Naturaleza y medio ambiente",
+      "parent_id": null,
+      "enabled": 1
+    },
+    {
+      "id": "otros",
+      "name": "Otros eventos",
+      "parent_id": null,
+      "enabled": 1
+    },
+    {
+      "id": "profesional",
+      "name": "Profesional y empresas",
+      "parent_id": null,
+      "enabled": 1
+    },
+    {
+      "id": "sociedad",
+      "name": "Sociedad y comunidad",
+      "parent_id": null,
+      "enabled": 1
+    },
+    {
+      "id": "cine",
+      "name": "Cine y audiovisual",
+      "parent_id": "cultura",
+      "enabled": 1
+    },
+    {
+      "id": "exposiciones",
+      "name": "Exposiciones y museos",
+      "parent_id": "cultura",
+      "enabled": 1
+    },
+    {
+      "id": "teatro",
+      "name": "Teatro y danza",
+      "parent_id": "cultura",
+      "enabled": 1
+    },
+    {
+      "id": "ciclismo",
+      "name": "Ciclismo",
+      "parent_id": "deporte",
+      "enabled": 1
+    },
+    {
+      "id": "deportes-equipo",
+      "name": "Deportes de equipo",
+      "parent_id": "deporte",
+      "enabled": 1
+    },
+    {
+      "id": "running-trail",
+      "name": "Running y trail",
+      "parent_id": "deporte",
+      "enabled": 1
+    },
+    {
+      "id": "charlas",
+      "name": "Charlas y congresos",
+      "parent_id": "formacion",
+      "enabled": 1
+    },
+    {
+      "id": "talleres",
+      "name": "Talleres y cursos",
+      "parent_id": "formacion",
+      "enabled": 1
+    },
+    {
+      "id": "clasica-jazz",
+      "name": "Clásica y jazz",
+      "parent_id": "musica",
+      "enabled": 1
+    },
+    {
+      "id": "electronica",
+      "name": "Electrónica",
+      "parent_id": "musica",
+      "enabled": 1
+    },
+    {
+      "id": "rap",
+      "name": "Rap y hip-hop",
+      "parent_id": "musica",
+      "enabled": 1
+    },
+    {
+      "id": "rock",
+      "name": "Rock y metal",
+      "parent_id": "musica",
+      "enabled": 1
+    },
+    {
+      "id": "rutas",
+      "name": "Rutas y actividades al aire libre",
+      "parent_id": "naturaleza",
+      "enabled": 1
+    },
+    {
+      "id": "voluntariado",
+      "name": "Voluntariado",
+      "parent_id": "naturaleza",
+      "enabled": 1
+    },
+    {
+      "id": "fiestas-ferias",
+      "name": "Fiestas y ferias",
+      "parent_id": "sociedad",
+      "enabled": 1
+    },
+    {
+      "id": "mercados",
+      "name": "Mercados y encuentros",
+      "parent_id": "sociedad",
+      "enabled": 1
+    }
+  ]
+}

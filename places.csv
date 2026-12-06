@@ -1,0 +1,309 @@
+ine,nombre,provincia,lat,lon,fuente,precision_km
+15001,Abegondo,A Coruña,43.2167,-8.2833,geonames,3
+15002,Ames,A Coruña,42.84,-8.64,manual,2
+15003,Aranga,A Coruña,43.2347,-8.017,geonames,3
+15004,Ares,A Coruña,43.4299,-8.2425,geonames,3
+15005,Arteixo,A Coruña,43.3048,-8.5075,geonames,3
+15006,Arzúa,A Coruña,42.9281,-8.1641,geonames,3
+15007,A Baña,A Coruña,42.9618,-8.7578,geonames,3
+15008,Bergondo,A Coruña,43.3167,-8.2333,geonames,3
+15009,Betanzos,A Coruña,43.2804,-8.2147,geonames,3
+15010,Boimorto,A Coruña,43.0,-8.1333,geonames,3
+15011,Boiro,A Coruña,42.6472,-8.8846,geonames,3
+15012,Boqueixón,A Coruña,42.8,-8.3333,postal,10
+15013,Brión,A Coruña,42.8245,-8.8491,postal,10
+15014,Cabana de Bergantiños,A Coruña,43.2247,-8.8878,postal,10
+15015,Cabanas,A Coruña,43.3957,-8.1943,postal,10
+15016,Camariñas,A Coruña,43.1311,-9.1817,geonames,3
+15017,Cambre,A Coruña,43.2944,-8.3474,geonames,3
+15018,A Capela,A Coruña,43.466,-8.0331,postal,10
+15019,Carballo,A Coruña,43.213,-8.691,geonames,3
+15020,Carnota,A Coruña,42.8233,-9.0891,geonames,3
+15021,Carral,A Coruña,43.2286,-8.3554,geonames,3
+15022,Cedeira,A Coruña,43.6604,-8.0572,geonames,3
+15023,Cee,A Coruña,42.9547,-9.188,geonames,3
+15024,Cerceda,A Coruña,43.1833,-8.4833,geonames,3
+15025,Cerdido,A Coruña,43.6206,-7.9996,geonames,3
+15027,Coirós,A Coruña,43.25,-8.1667,geonames,3
+15028,Corcubión,A Coruña,42.9441,-9.1926,geonames,3
+15029,Coristanco,A Coruña,43.2,-8.75,geonames,3
+15030,A Coruña,A Coruña,43.3713,-8.396,geonames,3
+15031,Culleredo,A Coruña,43.2879,-8.3886,geonames,3
+15032,Curtis,A Coruña,43.1237,-8.1482,geonames,3
+15033,Dodro,A Coruña,42.7304,-8.7183,postal,10
+15034,Dumbría,A Coruña,43.0084,-9.1133,geonames,3
+15035,Fene,A Coruña,43.45,-8.15,geonames,3
+15036,Ferrol,A Coruña,43.4845,-8.2329,geonames,3
+15037,Fisterra,A Coruña,42.9049,-9.2629,geonames,3
+15038,Frades,A Coruña,43.0501,-8.2939,geonames,3
+15039,Irixoa,A Coruña,43.2847,-8.0592,geonames,3
+15040,Laxe,A Coruña,43.2202,-9.0063,geonames,3
+15041,A Laracha,A Coruña,43.2537,-8.5854,geonames,3
+15042,Lousame,A Coruña,42.7648,-8.8493,geonames,3
+15043,Malpica de Bergantiños,A Coruña,43.312,-8.8395,postal,10
+15044,Mañón,A Coruña,43.65,-7.7333,geonames,3
+15045,Mazaricos,A Coruña,42.9403,-8.9719,geonames,3
+15046,Melide,A Coruña,42.9138,-8.015,geonames,3
+15047,Mesía,A Coruña,43.1,-8.2667,geonames,3
+15048,Miño,A Coruña,43.35,-8.2,geonames,3
+15049,Moeche,A Coruña,43.55,-8.0167,geonames,3
+15050,Monfero,A Coruña,43.3333,-8.0167,geonames,3
+15051,Mugardos,A Coruña,43.4604,-8.2551,geonames,3
+15052,Muxía,A Coruña,43.0827,-9.1572,postal,10
+15053,Muros,A Coruña,42.7762,-9.0603,geonames,3
+15054,Narón,A Coruña,43.5018,-8.1908,geonames,3
+15055,Neda,A Coruña,43.4996,-8.1594,postal,10
+15056,Negreira,A Coruña,42.904,-8.7427,geonames,3
+15057,Noia,A Coruña,42.7858,-8.8873,geonames,3
+15058,Oleiros,A Coruña,43.3333,-8.3167,geonames,3
+15059,Ordes,A Coruña,43.0765,-8.409,geonames,3
+15060,Oroso,A Coruña,42.9833,-8.4333,geonames,3
+15061,Ortigueira,A Coruña,43.4889,-7.8025,postal,10
+15062,Outes,A Coruña,42.8506,-8.9265,geonames,3
+15064,Paderne,A Coruña,43.2857,-8.1741,geonames,3
+15065,Padrón,A Coruña,42.7388,-8.6606,geonames,3
+15066,O Pino,A Coruña,42.8712,-8.4201,postal,10
+15067,A Pobra do Caramiñal,A Coruña,42.6029,-8.9382,geonames,3
+15068,Ponteceso,A Coruña,43.25,-8.9,postal,10
+15069,Pontedeume,A Coruña,43.3982,-8.1833,postal,10
+15070,As Pontes de García Rodríguez,A Coruña,43.4527,-7.8518,geonames,3
+15071,Porto do Son,A Coruña,42.7248,-9.0053,geonames,3
+15072,Rianxo,A Coruña,42.6498,-8.8176,geonames,3
+15073,Ribeira,A Coruña,42.5573,-8.9992,postal,10
+15074,Rois,A Coruña,42.7629,-8.7053,geonames,3
+15075,Sada,A Coruña,43.3562,-8.258,geonames,3
+15076,San Sadurniño,A Coruña,43.5333,-8.0667,geonames,3
+15077,Santa Comba,A Coruña,43.0331,-8.8093,geonames,3
+15078,Santiago de Compostela,A Coruña,42.8805,-8.5457,geonames,3
+15079,Santiso,A Coruña,42.8739,-8.055,geonames,3
+15080,Sobrado,A Coruña,43.0388,-8.0278,geonames,3
+15081,As Somozas,A Coruña,43.5333,-7.9333,geonames,3
+15082,Teo,A Coruña,42.795,-8.548,geonames,3
+15083,Toques,A Coruña,42.85,-8.25,postal,10
+15084,Tordoia,A Coruña,43.0833,-8.55,postal,10
+15085,Touro,A Coruña,42.8681,-8.3076,geonames,3
+15086,Trazo,A Coruña,43.0167,-8.5333,geonames,3
+15087,Valdoviño,A Coruña,43.6,-8.1333,geonames,3
+15088,Val do Dubra,A Coruña,43.0249,-8.6603,postal,10
+15089,Vedra,A Coruña,42.7782,-8.4764,geonames,3
+15090,Vilasantar,A Coruña,43.0711,-8.1216,geonames,3
+15091,Vilarmaior,A Coruña,43.3506,-8.1946,postal,10
+15092,Vimianzo,A Coruña,43.1099,-9.0335,geonames,3
+15093,Zas,A Coruña,43.0988,-8.9156,geonames,3
+15901,Cariño,A Coruña,43.7413,-7.8671,geonames,3
+15902,Oza-Cesuras,A Coruña,43.2167,-8.2167,postal,10
+27001,Abadín,Lugo,43.3667,-7.4833,geonames,3
+27002,Alfoz,Lugo,43.5167,-7.4083,postal,10
+27003,Antas de Ulla,Lugo,42.7614,-7.8822,postal,10
+27004,Baleira,Lugo,43.0644,-7.1667,postal,10
+27005,Barreiros,Lugo,43.5332,-7.2334,geonames,3
+27006,Becerreá,Lugo,42.8561,-7.1636,geonames,3
+27007,Begonte,Lugo,43.1512,-7.6864,geonames,3
+27008,Bóveda,Lugo,42.6236,-7.4848,geonames,3
+27009,Carballedo,Lugo,42.5219,-7.8284,geonames,3
+27010,Castro de Rei,Lugo,43.2087,-7.4003,geonames,3
+27011,Castroverde,Lugo,43.0302,-7.3243,geonames,3
+27012,Cervantes,Lugo,42.7975,-7.2865,postal,10
+27013,Cervo,Lugo,43.6702,-7.4101,geonames,3
+27014,O Corgo,Lugo,42.9443,-7.4314,geonames,3
+27015,Cospeito,Lugo,43.25,-7.5778,postal,10
+27016,Chantada,Lugo,42.6088,-7.7711,geonames,3
+27017,Folgoso do Courel,Lugo,42.6149,-7.1764,postal,10
+27018,A Fonsagrada,Lugo,43.124,-7.0679,geonames,3
+27019,Foz,Lugo,43.5692,-7.2544,geonames,3
+27020,Friol,Lugo,43.0321,-7.7951,geonames,3
+27021,Xermade,Lugo,43.3555,-7.7833,postal,10
+27022,Guitiriz,Lugo,43.1817,-7.8966,geonames,3
+27023,Guntín,Lugo,42.887,-7.6926,geonames,3
+27024,O Incio,Lugo,42.6333,-7.35,geonames,3
+27025,Xove,Lugo,43.6866,-7.5113,geonames,3
+27026,Láncara,Lugo,42.8642,-7.3367,geonames,3
+27027,Lourenzá,Lugo,43.4055,-7.2453,postal,10
+27028,Lugo,Lugo,43.0099,-7.556,geonames,3
+27029,Meira,Lugo,43.2134,-7.2937,geonames,3
+27030,Mondoñedo,Lugo,43.4268,-7.3583,geonames,3
+27031,Monforte de Lemos,Lugo,42.5217,-7.5142,geonames,3
+27032,Monterroso,Lugo,42.7925,-7.8342,geonames,3
+27033,Muras,Lugo,43.4669,-7.7238,geonames,3
+27034,Navia de Suarna,Lugo,42.9667,-7.0,geonames,3
+27037,As Nogais,Lugo,42.76,-7.1355,postal,10
+27038,Ourol,Lugo,42.8701,-7.6145,geonames,3
+27039,Outeiro de Rei,Lugo,43.102,-7.615,geonames,3
+27040,Palas de Rei,Lugo,42.8833,-7.8954,postal,10
+27041,Pantón,Lugo,42.5167,-7.6,geonames,3
+27042,Paradela,Lugo,42.7667,-7.5667,geonames,3
+27043,O Páramo,Lugo,42.9466,-7.2962,geonames,3
+27044,A Pastoriza,Lugo,43.2656,-7.3506,postal,10
+27045,Pedrafita do Cebreiro,Lugo,42.6703,-7.0493,postal,10
+27046,Pol,Lugo,43.1489,-7.3302,geonames,3
+27047,A Pobra do Brollón,Lugo,42.5561,-7.3914,geonames,3
+27048,A Pontenova,Lugo,43.3262,-7.1462,postal,10
+27049,Portomarín,Lugo,42.8062,-7.6164,geonames,3
+27050,Quiroga,Lugo,42.4768,-7.2746,geonames,3
+27051,Ribadeo,Lugo,43.537,-7.0409,geonames,3
+27052,Ribas de Sil,Lugo,42.4225,-7.3047,postal,10
+27053,Ribeira de Piquín,Lugo,43.2317,-7.3119,postal,10
+27054,Riotorto,Lugo,43.343,-7.2608,geonames,3
+27055,Samos,Lugo,42.731,-7.3258,geonames,3
+27056,Rábade,Lugo,43.117,-7.6171,geonames,3
+27057,Sarria,Lugo,42.7815,-7.4143,geonames,3
+27058,O Saviñao,Lugo,42.618,-7.6658,postal,10
+27059,Sober,Lugo,42.4613,-7.5864,geonames,3
+27060,Taboada,Lugo,42.699,-7.823,geonames,3
+27061,Trabada,Lugo,43.4447,-7.1953,geonames,3
+27062,Triacastela,Lugo,42.7596,-7.2267,postal,10
+27063,O Valadouro,Lugo,43.5167,-7.4083,postal,10
+27064,O Vicedo,Lugo,43.6012,-7.6191,postal,10
+27065,Vilalba,Lugo,43.2981,-7.6813,geonames,3
+27066,Viveiro,Lugo,43.6623,-7.5934,geonames,3
+27901,Baralla,Lugo,42.8921,-7.2549,geonames,3
+27902,Burela,Lugo,43.662,-7.367,geonames,3
+32001,Allariz,Ourense,42.1904,-7.8018,geonames,3
+32002,Amoeiro,Ourense,42.4167,-7.95,geonames,3
+32004,Avión,Ourense,42.3751,-8.2512,geonames,3
+32005,Baltar,Ourense,41.952,-7.7158,geonames,3
+32006,Bande,Ourense,42.0312,-7.9749,geonames,3
+32007,Baños de Molgas,Ourense,42.2415,-7.6722,geonames,3
+32008,Barbadás,Ourense,42.29,-7.885,manual,2
+32009,O Barco de Valdeorras,Ourense,42.4164,-6.9901,geonames,3
+32010,Beade,Ourense,42.3307,-8.1295,geonames,3
+32012,Os Blancos,Ourense,41.9965,-7.7518,geonames,3
+32013,Boborás,Ourense,42.4333,-8.1443,geonames,3
+32015,O Bolo,Ourense,42.3167,-7.1122,postal,10
+32016,Calvos de Randín,Ourense,41.9479,-7.896,postal,10
+32017,Carballeda de Valdeorras,Ourense,42.3719,-6.8714,postal,10
+32018,Carballeda de Avia,Ourense,42.3214,-8.1646,geonames,3
+32019,O Carballiño,Ourense,42.4316,-8.079,geonames,3
+32020,Cartelle,Ourense,42.2511,-8.0706,geonames,3
+32021,Castrelo do Val,Ourense,42.0123,-7.3845,postal,10
+32022,Castrelo de Miño,Ourense,42.2846,-8.1063,geonames,3
+32023,Castro Caldelas,Ourense,42.3737,-7.4258,geonames,3
+32024,Celanova,Ourense,42.153,-7.9551,geonames,3
+32025,Cenlle,Ourense,42.3418,-8.0898,geonames,3
+32026,Coles,Ourense,42.4007,-7.8353,geonames,3
+32027,Cortegada,Ourense,42.2098,-8.1682,geonames,3
+32028,Cualedro,Ourense,41.989,-7.5946,geonames,3
+32029,Chandrexa de Queixa,Ourense,42.2333,-7.3833,postal,10
+32030,Entrimo,Ourense,41.933,-8.1173,geonames,3
+32031,Esgos,Ourense,42.3255,-7.6969,geonames,3
+32032,Xinzo de Limia,Ourense,42.0635,-7.7246,geonames,3
+32033,Gomesende,Ourense,42.42,-7.9568,postal,10
+32034,A Gudiña,Ourense,42.011,-7.0647,postal,10
+32035,O Irixo,Ourense,42.4802,-8.0723,postal,10
+32036,Xunqueira de Ambía,Ourense,42.2667,-8.6,postal,10
+32037,Xunqueira de Espadanedo,Ourense,42.3194,-7.6303,postal,10
+32038,Larouco,Ourense,42.3768,-7.1628,postal,10
+32039,Laza,Ourense,42.0614,-7.462,geonames,3
+32040,Leiro,Ourense,42.3768,-8.1429,postal,10
+32041,Lobeira,Ourense,42.1431,-7.9959,postal,10
+32042,Lobios,Ourense,41.8749,-8.0878,geonames,3
+32043,Maceda,Ourense,42.2697,-7.6505,geonames,3
+32044,Manzaneda,Ourense,42.3096,-7.2321,geonames,3
+32045,Maside,Ourense,42.4103,-8.0258,geonames,3
+32046,Melón,Ourense,42.2602,-8.214,geonames,3
+32047,A Merca,Ourense,42.2368,-7.8758,postal,10
+32048,A Mezquita,Ourense,41.983,-7.0534,postal,10
+32049,Montederramo,Ourense,42.2755,-7.5014,geonames,3
+32050,Monterrei,Ourense,41.9456,-7.3,postal,10
+32051,Muíños,Ourense,41.9621,-7.9632,postal,10
+32052,Nogueira de Ramuín,Ourense,42.4171,-7.7498,geonames,3
+32053,Oímbra,Ourense,41.8855,-7.4722,geonames,3
+32054,Ourense,Ourense,42.3367,-7.8641,geonames,3
+32055,Paderne de Allariz,Ourense,42.4756,-7.9174,postal,10
+32056,Padrenda,Ourense,42.1333,-8.15,geonames,3
+32057,Parada de Sil,Ourense,42.3561,-7.5359,postal,10
+32058,O Pereiro de Aguiar,Ourense,42.3452,-7.8001,geonames,3
+32059,A Peroxa,Ourense,42.4932,-7.7334,postal,10
+32060,Petín,Ourense,42.3819,-7.129,geonames,3
+32061,Piñor,Ourense,42.5012,-8.0015,geonames,3
+32062,Porqueira,Ourense,42.0167,-7.85,geonames,3
+32063,A Pobra de Trives,Ourense,42.3393,-7.2534,geonames,3
+32064,Pontedeva,Ourense,42.1734,-8.1449,postal,10
+32065,Punxín,Ourense,42.3707,-8.0106,geonames,3
+32066,Quintela de Leirado,Ourense,42.1397,-8.1013,geonames,3
+32067,Rairiz de Veiga,Ourense,42.0836,-7.835,geonames,3
+32068,Ramirás,Ourense,42.2067,-7.9772,postal,10
+32069,Ribadavia,Ourense,42.288,-8.1436,geonames,3
+32070,San Xoán de Río,Ourense,42.4083,-7.3438,postal,10
+32071,Riós,Ourense,41.9746,-7.2823,geonames,3
+32072,A Rúa,Ourense,42.4005,-7.1027,geonames,3
+32073,Rubiá,Ourense,42.4808,-6.9167,postal,10
+32074,San Amaro,Ourense,42.3738,-8.0735,geonames,3
+32075,San Cibrao das Viñas,Ourense,42.2756,-7.8609,postal,10
+32076,San Cristovo de Cea,Ourense,42.4756,-7.9833,postal,10
+32077,Sandiás,Ourense,42.1123,-7.7587,postal,10
+32078,Sarreaus,Ourense,42.0878,-7.6035,geonames,3
+32079,Taboadela,Ourense,42.2423,-7.8272,geonames,3
+32080,A Teixeira,Ourense,42.3669,-7.4785,postal,10
+32081,Toén,Ourense,42.3177,-7.9543,geonames,3
+32082,Trasmiras,Ourense,42.0254,-7.6174,geonames,3
+32083,A Veiga,Ourense,42.25,-7.0261,geonames,3
+32084,Verea,Ourense,42.1065,-8.0009,geonames,3
+32085,Verín,Ourense,41.9415,-7.4381,geonames,3
+32086,Viana do Bolo,Ourense,42.1624,-7.0503,postal,10
+32087,Vilamarín,Ourense,42.4756,-7.9174,postal,10
+32088,Vilamartín de Valdeorras,Ourense,42.4343,-7.0483,postal,10
+32090,Vilar de Santos,Ourense,42.103,-7.8107,postal,10
+32091,Vilardevós,Ourense,41.9209,-7.2179,postal,10
+32092,Vilariño de Conso,Ourense,42.1757,-7.1532,postal,10
+36001,Arbo,Pontevedra,42.1167,-8.3167,geonames,3
+36002,Barro,Pontevedra,42.5553,-8.6223,geonames,3
+36003,Baiona,Pontevedra,42.1167,-8.85,geonames,3
+36004,Bueu,Pontevedra,42.3246,-8.785,geonames,3
+36005,Caldas de Reis,Pontevedra,42.6047,-8.6423,geonames,3
+36006,Cambados,Pontevedra,42.5122,-8.8131,geonames,3
+36007,Campo Lameiro,Pontevedra,42.4384,-8.6085,postal,10
+36008,Cangas,Pontevedra,42.2641,-8.7846,geonames,3
+36009,A Cañiza,Pontevedra,42.369,-8.5199,postal,10
+36010,Catoira,Pontevedra,42.6675,-8.7232,geonames,3
+36013,Covelo,Pontevedra,42.2315,-8.363,geonames,3
+36014,Crecente,Pontevedra,42.1447,-8.2525,postal,10
+36015,Cuntis,Pontevedra,42.634,-8.5626,geonames,3
+36016,Dozón,Pontevedra,42.5833,-8.0167,geonames,3
+36017,A Estrada,Pontevedra,42.6891,-8.4884,geonames,3
+36018,Forcarei,Pontevedra,42.5923,-8.3509,geonames,3
+36019,Fornelos de Montes,Pontevedra,42.3413,-8.4529,geonames,3
+36020,Agolada,Pontevedra,43.0121,-8.138,postal,10
+36021,Gondomar,Pontevedra,42.1116,-8.7497,geonames,3
+36022,O Grove,Pontevedra,42.4944,-8.865,geonames,3
+36023,A Guarda,Pontevedra,41.9013,-8.8742,geonames,3
+36024,Lalín,Pontevedra,42.6609,-8.1128,geonames,3
+36025,A Lama,Pontevedra,42.4,-8.4333,geonames,3
+36026,Marín,Pontevedra,42.3914,-8.7014,geonames,3
+36027,Meaño,Pontevedra,42.4466,-8.7812,geonames,3
+36028,Meis,Pontevedra,42.5,-8.75,geonames,3
+36029,Moaña,Pontevedra,42.2781,-8.7392,geonames,3
+36030,Mondariz,Pontevedra,42.2311,-8.4584,geonames,3
+36031,Mondariz-Balneario,Pontevedra,42.2269,-8.4673,geonames,3
+36032,Moraña,Pontevedra,42.55,-8.5833,geonames,3
+36033,Mos,Pontevedra,42.2885,-8.638,manual,2
+36034,As Neves,Pontevedra,42.1111,-8.35,postal,10
+36035,Nigrán,Pontevedra,42.1415,-8.8066,geonames,3
+36036,Oia,Pontevedra,42.0,-8.8667,geonames,3
+36037,Pazos de Borbén,Pontevedra,42.3042,-8.5042,postal,10
+36038,Pontevedra,Pontevedra,42.431,-8.6443,geonames,3
+36039,O Porriño,Pontevedra,42.1616,-8.6198,geonames,3
+36040,Portas,Pontevedra,42.5853,-8.6557,geonames,3
+36041,Poio,Pontevedra,42.4477,-8.6859,geonames,3
+36042,Ponteareas,Pontevedra,42.1748,-8.504,geonames,3
+36043,Ponte Caldelas,Pontevedra,42.3891,-8.5023,geonames,3
+36044,Pontecesures,Pontevedra,42.6667,-8.6667,postal,10
+36045,Redondela,Pontevedra,42.2834,-8.6096,geonames,3
+36046,Ribadumia,Pontevedra,42.5167,-8.75,geonames,3
+36047,Rodeiro,Pontevedra,42.6519,-7.9552,geonames,3
+36048,O Rosal,Pontevedra,41.9354,-8.8368,geonames,3
+36049,Salceda de Caselas,Pontevedra,42.1,-8.575,postal,10
+36050,Salvaterra de Miño,Pontevedra,42.3167,-8.4333,postal,10
+36051,Sanxenxo,Pontevedra,42.4,-8.807,geonames,3
+36052,Silleda,Pontevedra,42.696,-8.2465,geonames,3
+36053,Soutomaior,Pontevedra,42.3358,-8.5962,postal,10
+36054,Tomiño,Pontevedra,41.9877,-8.755,geonames,3
+36055,Tui,Pontevedra,42.0471,-8.6443,geonames,3
+36056,Valga,Pontevedra,42.6979,-8.6396,geonames,3
+36057,Vigo,Pontevedra,42.2328,-8.7226,geonames,3
+36058,Vilaboa,Pontevedra,42.3768,-8.6595,postal,10
+36059,Vila de Cruces,Pontevedra,42.8128,-8.3917,postal,10
+36060,Vilagarcía de Arousa,Pontevedra,42.5963,-8.7643,geonames,3
+36061,Vilanova de Arousa,Pontevedra,42.564,-8.828,geonames,3
+36901,A Illa de Arousa,Pontevedra,42.5638,-8.8726,geonames,3
+36902,Cerdedo-Cotobade,Pontevedra,42.4384,-8.4529,postal,10

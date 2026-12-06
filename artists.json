@@ -672,5 +672,17 @@
     ],
     "style_source_url": "https://orgullogalego.gal/musica-en-galego/",
     "notes": "Entrada de catálogo basada en una fuente editorial/directorio musical gallego; la fuente enlazada documenta su adscripción a rap, hip-hop o trap."
+  },
+  {
+    "name": "Los Niños del Caminito",
+    "aliases": [
+      "LNDC",
+      "Los Ninos del Caminito"
+    ],
+    "styles": [
+      "Rap"
+    ],
+    "style_source_url": "https://www.laganzua.net/noticias/31295-lndc-suman-conciertos-en-bilbao-y-a-coruna-en-2026-tras-el-sold-out-de-madrid",
+    "notes": "Grupo madrileño de hip-hop/rap («rap de la Sierra»). Gira 2026 con fechas en Madrid, Bilbao y A Coruña, y Vigo (Sala MasterClub, 5-12-2026, según Treintayseis/ocioengalicia/Woutick). Rulo es uno de sus integrantes: no se añade «Rulo» solo como alias porque existe otro artista, Rulo y la Contrabanda (rock)."
   }
 ]

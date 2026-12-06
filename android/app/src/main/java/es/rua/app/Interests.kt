@@ -1,0 +1,44 @@
+package es.rua.app
+
+/**
+ * Intereses de cada persona. Vacío = sin filtro: la app no asume ningún lugar ni ningún tema.
+ * Los temas son ids de categoría de la agenda; los lugares, nombres de municipio.
+ */
+data class Interests(val categories: Set<String> = emptySet(), val municipalities: Set<String> = emptySet()) {
+    val isEmpty: Boolean get() = categories.isEmpty() && municipalities.isEmpty()
+
+    fun matches(a: RuaActivity): Boolean =
+        (categories.isEmpty() || a.categoryIds.any { it in categories }) &&
+        (municipalities.isEmpty() || municipalities.any { it.equals(a.municipality, ignoreCase = true) })
+}
+
+object Activities {
+    /**
+     * Identidad de una actividad para saber si ya se avisó. Se basa en el CONTENIDO (título, municipio y día) y no en el id:
+     * si el servidor reconstruye su base de datos los ids vuelven a empezar y una novedad real podría confundirse con una vista.
+     */
+    fun key(a: RuaActivity): String =
+        "${a.title.trim().lowercase()}|${a.municipality.trim().lowercase()}|${a.startsAt.take(10)}"
+
+    /** Lo único que merece un aviso: nuevo desde la última vez, de tu interés y no cancelado. */
+    fun notifiable(activities: List<RuaActivity>, known: Set<String>, interests: Interests): List<RuaActivity> =
+        activities.filter { key(it) !in known && !it.status.equals("cancelled", ignoreCase = true) && interests.matches(it) }
+
+    /** Municipios presentes en los datos (nunca una lista fija): la app sirve para cualquier lugar. */
+    fun municipalities(activities: List<RuaActivity>): List<String> =
+        activities.map { it.municipality.trim() }.filter { it.isNotEmpty() }.distinct().sortedBy { it.lowercase() }
+
+    /** Primero lo que encaja con tus intereses; el resto conserva su orden. */
+    fun ordered(activities: List<RuaActivity>, interests: Interests): List<RuaActivity> =
+        if (interests.isEmpty) activities else activities.sortedByDescending { interests.matches(it) }
+
+    /** Intereses iniciales: lo que la agenda propone avisar (o destacar), sin tocar los lugares. */
+    fun defaultInterests(profile: RuaProfile): Interests =
+        Interests(categories = (profile.notify.ifEmpty { profile.highlight }).toSet())
+
+    /** Temas a ofrecer: solo los que existen en los datos (más los ya elegidos), con su nombre legible si se conoce. */
+    fun categoryChoices(activities: List<RuaActivity>, names: Map<String, String>, selected: Set<String>): Map<String, String> {
+        val present = activities.flatMap { it.categoryIds }.toSet() + selected
+        return present.associateWith { names[it] ?: it }.toList().sortedBy { it.second.lowercase() }.toMap(LinkedHashMap())
+    }
+}

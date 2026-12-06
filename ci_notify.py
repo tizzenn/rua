@@ -6,6 +6,8 @@ import json, os, re, urllib.request
 import core, push
 
 SERVER = os.environ.get("NTFY_SERVER", "https://ntfy.sh").rstrip("/")
+if not re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d+)?|http://(127\.0\.0\.1|localhost)(:\d+)?", SERVER):
+    raise SystemExit("NTFY_SERVER debe ser una dirección HTTPS (o http://localhost para pruebas).")
 
 
 def publish(topic, payload, base_url):

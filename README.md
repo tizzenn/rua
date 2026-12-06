@@ -321,3 +321,77 @@ Un `review.json` mal escrito se ignora con un aviso en el registro y no rompe el
 - **Las ejecuciones programadas se desactivan** si el repo público pasa 60 días sin actividad: se reactivan con un clic en la pestaña Actions.
 - **Las webs de origen podrían bloquear las IP de GitHub** (están fuera de España). La primera ejecución lo dirá en su registro; el aviso «fuente sin datos» también.
 - Las horas del cron son UTC y GitHub puede retrasar las ejecuciones programadas unos minutos.
+
+## Cambiar de lugar o de público (el ejemplo no ata a nada)
+Lo de «Ourense, Vigo, Santiago y rap» es **solo un ejemplo de demostración**, como un lorem ipsum. Nada de eso está en el
+código: se reparte en tres capas, todas editables.
+
+| Capa | Fichero | Qué decide |
+|---|---|---|
+| **Dónde** | `instance.json` | municipios, alias (`Orense=Ourense`), provincias, o «cualquier lugar» |
+| **Qué** | `profile.json` | qué se destaca y de qué se avisa por defecto, y cómo se reconocen los temas |
+| **De dónde salen los datos** | `sources.json`, `venues.json`, `artists.json` | fuentes y locales de ese lugar |
+
+**Lo configura la persona que publica la agenda, y lo ajusta cada persona usuaria.** El perfil de la agenda es solo el punto
+de partida: en la web (*Mis intereses*, se guarda en el navegador) y en la app Android cada persona elige sus temas y lugares.
+
+```bash
+python configure.py --list                              # perfiles: rap (ejemplo), running, cultura, neutral
+python configure.py --name "Agenda de Lugo" --municipalities "Lugo,Ribadeo" --provinces "Lugo" --profile running --clear-sources
+python configure.py --everywhere --profile neutral      # sin límite geográfico y sin intereses fijos
+python configure.py --profile rap                       # vuelve al perfil de ejemplo
+```
+`--clear-sources` y `--clear-venues` vacían esas listas (guardan copia `.bak`) porque las fuentes de un lugar no valen para otro.
+Después añade las fuentes del tuyo en `sources.json` (hay un ejemplo en `examples-source-activity.json`) y comprueba cada una con
+`python collector.py --inspect "Nombre"`. Para crear tu propia agenda: haz un *fork* del repositorio, ejecuta `configure.py`,
+ajusta las fuentes y activa GitHub Pages (sección «Alojamiento GRATIS»). La app Android solo necesita la dirección de tu sitio.
+
+**Perfil de ejemplo marcado:** `profile.json` lleva `"example": true`; la web y la app lo avisan («Perfil de ejemplo…»).
+Pon `false` (o usa `configure.py --profile neutral`) al publicar tu agenda de verdad.
+
+
+## Qué buscas y hasta dónde vas (alcance por distancia)
+Rúa separa tres preguntas que antes iban mezcladas:
+
+| Pregunta | Dónde se decide | Ejemplo |
+|---|---|---|
+| **¿Qué recojo?** Todo Galicia, sin filtrar por ciudad | `sources.json` + `reach.ingest_km` | un concierto en Mos, Ribadavia o A Coruña entra |
+| **¿Qué me interesa?** Tres niveles | `profile.json` (`follow`, `highlight`/`interests`, `discover`) | Sigues · Para ti · Por descubrir |
+| **¿Hasta dónde voy?** | `profile.json › reach` | 25 km alrededor de Ourense, Vigo, Santiago y Lugo; ×0,7 en invierno; modo «escapada» ×2 con A Coruña |
+
+**Niveles de interés** (de más a menos), cada uno con su radio:
+- **Sigues** (`follow`): artistas por nombre o alias (`LNDC`). Se aceptan lejos (`reach.tiers.followed`, 250 km) y siempre avisan.
+- **Para ti**: encaja con tus temas (`highlight`, p. ej. «rap», detectado por etiquetas, palabras clave o el catálogo `artists.json`). Radio normal de cada ancla.
+- **Por descubrir**: música sin etiqueta de tu género en una **sala donde suele haber lo que te gusta** (≥3 actos y ≥30 % de interés, aprendido de tus propios datos). Radio reducido (×0,6). Sirve para encontrar grupos emergentes que no conoces. No avisa salvo que lo pidas en `notify_tiers`.
+
+**Alcance:** cada *ancla* es una ciudad con su radio en km. La distancia es en línea recta al municipio de la actividad
+(`places.csv`, 308 municipios gallegos). Lo permitido = `km del ancla × multiplicador del nivel × época × modo`. Las anclas con `"modes": ["escapada"]`
+solo cuentan en ese modo. Una actividad entra si cae dentro del radio de **alguna** ancla activa.
+
+**La web** (`publish_static.py`) muestra la distancia en cada tarjeta, por qué aparece («Sigues a Hard GZ», «Sala con 3 de 8 actos de tu interés»), y un panel *Hasta dónde voy* con modo,
+deslizador de ajuste, niveles y «mostrar también lo que queda fuera de alcance». Todo se recalcula en el navegador con las distancias a cada ancla que lleva el JSON, y se recuerda.
+Lo que no tiene ningún nivel de interés no se publica si `show_others` es `false`.
+
+**Avisos** (`ci_notify.py` / app): solo niveles de `notify_tiers` (por defecto Sigues y Para ti) **y** dentro del alcance actual, con el texto
+`Vigo · 2026-12-05 · 9 km · Sigues a Hard GZ`.
+
+```bash
+python configure.py --anchors "Ourense:25,Vigo:25,Santiago de Compostela:25,Lugo:25" --follow "Hard GZ,LNDC"
+python configure.py --no-reach                       # vuelve a la lista de municipios
+python tools/build_places.py --provinces 15,27,32,36 # regenera places.csv (otra región: otros códigos INE)
+```
+
+**Precisión de las coordenadas** (`places.csv`, columna `fuente`): 220 municipios con la posición del núcleo urbano según GeoNames (~3 km), 3 corregidos a mano
+(Mos, Ames, Barbadás: GeoNames no los trae) y 85 aproximados por código postal (hasta ~10 km, sobre todo concellos rurales). 5 concellos pequeños no tienen datos. Corrige o añade con `places_overrides.csv`
+(`ine,nombre,lat,lon,nota`) y vuelve a ejecutar `tools/build_places.py`. Los lugares que una fuente menciona y no están en la tabla se rechazan con el motivo
+«lugar desconocido» y el recolector los resume al final de cada fuente.
+
+**Límites a tener en cuenta**
+- La distancia es en línea recta, no por carretera ni por tiempo de viaje.
+- Los grupos emergentes que solo anuncian en redes sociales no los ve ninguna fuente: «Por descubrir» solo encuentra lo que está en las agendas y ticketing que se leen.
+- La app Android 0.2.0 usa categorías y municipios propios; todavía **no** usa el alcance por distancia (pendiente).
+
+## Revisión técnica (resumen de lo corregido)
+Tests aislados de tu configuración (`tests/fixtures`); duplicados que fusionaban eventos distintos; exposiciones largas descartadas como «pasado» (ahora se usa el fin del evento);
+alias de artistas que son palabras corrientes («Ánima», «Arce»…) disparando rap; exportación sin tope silencioso y con descripciones acotadas; un elemento defectuoso ya no tumba el recolector;
+el workflow no sobrescribe el estado si falla la descarga y comprueba la integridad antes de guardar; clave de «ya avisado» en la app por contenido y no por id; permisos mínimos por trabajo.

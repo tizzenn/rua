@@ -14,13 +14,13 @@ on:
       - "artists.json"
       - "instance.json"
       - "categories.json"
+      - "places.csv"
+      - "places_overrides.csv"
       - "*.py"
       - ".github/workflows/rua-agenda.yml"
 
 permissions:
-  contents: write                    # guardar el estado en una release
-  pages: write
-  id-token: write
+  contents: read                     # por defecto, solo lectura; cada trabajo pide lo que necesita
 
 concurrency:
   group: rua-agenda
@@ -33,6 +33,9 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write                # guardar el estado en la release rua-state
+      pages: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
@@ -43,8 +46,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           mkdir -p state
-          gh release download rua-state --pattern rua.sqlite3 --dir state --clobber || echo "Sin estado previo (primera ejecución)"
+          if ! gh release view rua-state >/dev/null 2>&1; then
+            echo "Primera ejecución: la release rua-state se creará al guardar."
+          elif gh release view rua-state --json assets --jq '.assets[].name' | grep -qx 'rua.sqlite3'; then
+            # Si esta descarga falla NO se continúa: arrancar con una base vacía sobrescribiría el estado bueno.
+            gh release download rua-state --pattern rua.sqlite3 --dir state --clobber
+            cp state/rua.sqlite3 state/rua.prev.sqlite3
+            echo "Estado restaurado ($(stat -c %s state/rua.sqlite3) bytes)"
+          else
+            echo "La release existe pero aún no contiene la base de datos."
+          fi
 
       - name: Pruebas
         run: python -m unittest discover -s tests
@@ -67,8 +80,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          python - <<'PY'
+          import sqlite3
+          result = sqlite3.connect("state/rua.sqlite3").execute("PRAGMA integrity_check").fetchone()[0]
+          assert result == "ok", f"La base de datos está dañada: {result}"
+          PY
           gh release view rua-state >/dev/null 2>&1 || gh release create rua-state --title "Estado de Rúa" --notes "Base de datos interna de la agenda. No borrar." --latest=false
           gh release upload rua-state state/rua.sqlite3 --clobber
+          if [ -f state/rua.prev.sqlite3 ]; then gh release upload rua-state state/rua.prev.sqlite3 --clobber; fi   # una generación de respaldo
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
@@ -78,6 +98,9 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

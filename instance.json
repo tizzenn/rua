@@ -1,11 +1,12 @@
 {
-  "name": "Rúa",
-  "description": "Agenda local abierta y autogestionada",
-  "geographic_mode": "local",
+  "name": "Mi agenda",
+  "description": "Conciertos y eventos cerca de Ourense, Vigo, Santiago y Lugo",
+  "geographic_mode": "reach",
   "municipalities": [
     "Ourense",
     "Vigo",
-    "Santiago de Compostela"
+    "Santiago de Compostela",
+    "Lugo"
   ],
   "default_radius_km": 25,
   "timezone": "Europe/Madrid",
