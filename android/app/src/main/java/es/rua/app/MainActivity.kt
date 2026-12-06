@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -38,6 +39,9 @@ private val Ink = Color(0xFF111111)
 private val SurfaceDark = Color(0xFF1C1C1C)
 private val Accent = Color(0xFFE65B43)
 private val Muted = Color(0xFFAAAAAA)
+
+/** Agenda de demostración (perfil de ejemplo: rap en Galicia). Solo es una sugerencia: cualquier URL HTTPS de una agenda Rúa sirve. */
+private const val DEMO_URL = "https://tizzenn.github.io/rua"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,14 +75,38 @@ private fun RuaHome() {
     var city by remember { mutableStateOf("Todas") }
     var category by remember { mutableStateOf("Todas") }
     var settingsOpen by remember { mutableStateOf(serverUrl.isBlank()) }
+    var interests by remember { mutableStateOf(Interests(
+        prefs.getStringSet("interest_categories", emptySet()).orEmpty().toSet(),
+        prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().toSet())) }
+    var onlyInterests by remember { mutableStateOf(prefs.getBoolean("only_interests", false)) }
+    var interestsOpen by remember { mutableStateOf(false) }
+    var profile by remember { mutableStateOf<RuaProfile?>(null) }
+    var categoryNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val scope = rememberCoroutineScope()
+
+    fun saveInterests(value: Interests) {
+        interests = value
+        prefs.edit().putStringSet("interest_categories", value.categories).putStringSet("interest_municipalities", value.municipalities).apply()
+        if (value.isEmpty && onlyInterests) { onlyInterests = false; prefs.edit().putBoolean("only_interests", false).apply() }
+    }
 
     fun refresh() {
         if (serverUrl.isBlank()) { settingsOpen = true; return }
         scope.launch {
             loading = true; error = null
             try {
-                activities = withContext(Dispatchers.IO) { RuaApi.activities(serverUrl) }
+                val loaded = withContext(Dispatchers.IO) {
+                    Triple(RuaApi.activities(serverUrl), RuaApi.profile(serverUrl), RuaApi.categoryNames(serverUrl))
+                }
+                activities = loaded.first; profile = loaded.second; categoryNames = loaded.third
+                val proposed = loaded.second
+                if (proposed != null && !prefs.getBoolean("interests_initialized", false)) {
+                    // Primera vez con esta agenda: se parte del perfil que propone (p. ej. el de ejemplo); cada persona lo cambia.
+                    val start = Activities.defaultInterests(proposed)
+                    saveInterests(start)
+                    onlyInterests = !proposed.showOthers && !start.isEmpty
+                    prefs.edit().putBoolean("interests_initialized", true).putBoolean("only_interests", onlyInterests).apply()
+                }
                 lastUpdated = java.time.LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm", Locale("es", "ES")))
             } catch (e: Exception) { error = e.message ?: "No se pudo conectar con Rúa." }
             finally { loading = false }
@@ -94,13 +122,17 @@ private fun RuaHome() {
     LaunchedEffect(serverUrl) { if (serverUrl.isNotBlank()) refresh() }
 
     val categories = remember(activities) { activities.flatMap { it.categories }.distinct().sorted() }
-    val visible = remember(activities, search, city, category) {
-        activities.filter { a ->
+    val cities = remember(activities) { Activities.municipalities(activities) }
+    val categoryChoices = remember(activities, categoryNames, interests) { Activities.categoryChoices(activities, categoryNames, interests.categories) }
+    LaunchedEffect(cities) { if (city != "Todas" && city !in cities) city = "Todas" }
+    val visible = remember(activities, search, city, category, interests, onlyInterests) {
+        Activities.ordered(activities.filter { a ->
             (city == "Todas" || a.municipality.equals(city, true)) &&
             (category == "Todas" || a.categories.any { it.equals(category, true) }) &&
+            (!onlyInterests || interests.matches(a)) &&
             listOf(a.title, a.description, a.municipality, a.venue, a.entities.joinToString(" "), a.categories.joinToString(" "))
                 .joinToString(" ").contains(search, ignoreCase = true)
-        }
+        }, interests)
     }
 
     Scaffold(containerColor = Ink, topBar = {
@@ -126,8 +158,19 @@ private fun RuaHome() {
             OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                 placeholder = { Text("Buscar artistas, salas, actividades…", color = Muted) }, singleLine = true,
                 shape = RoundedCornerShape(12.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = Color.DarkGray))
-            FilterRow("CIUDAD", listOf("Todas", "Ourense", "Vigo", "Santiago de Compostela"), city) { city = it }
+            if (cities.isNotEmpty()) FilterRow("LUGAR", listOf("Todas") + cities, city) { city = it }
             if (categories.isNotEmpty()) FilterRow("CATEGORÍA", listOf("Todas") + categories, category) { category = it }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("MIS INTERESES", fontSize = 10.sp, color = Muted, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Spacer(Modifier.weight(1f))
+                Text(if (interests.isEmpty) "Todo" else "${interests.categories.size} temas · ${interests.municipalities.size} lugares", fontSize = 11.sp, color = Muted)
+                TextButton(onClick = { interestsOpen = true }) { Text("EDITAR", color = Accent, fontSize = 11.sp) }
+            }
+            if (!interests.isEmpty) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Mostrar solo mis intereses", fontSize = 12.sp, color = Muted)
+                Spacer(Modifier.weight(1f))
+                Switch(checked = onlyInterests, onCheckedChange = { onlyInterests = it; prefs.edit().putBoolean("only_interests", it).apply() }, modifier = Modifier.height(32.dp))
+            }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("AVISOS", fontSize = 10.sp, color = Muted, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Spacer(Modifier.weight(1f))
@@ -153,15 +196,25 @@ private fun RuaHome() {
                 }
             } else {
                 LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(visible, key = { it.id.ifBlank { it.title + it.startsAt } }) { ActivityCard(it) }
+                    items(visible, key = { it.id.ifBlank { it.title + it.startsAt } }) { ActivityCard(it, !interests.isEmpty && interests.matches(it)) }
                 }
             }
         }
     }
 
+    if (interestsOpen) InterestsDialog(interests, categoryChoices, cities, profile,
+        onDismiss = { interestsOpen = false }, onSave = { saveInterests(it); interestsOpen = false })
+
     if (settingsOpen) ServerSettingsDialog(serverUrl, notifications, onDismiss = { settingsOpen = false }, onSave = { value ->
         try {
-            serverUrl = RuaApi.normalizeBaseUrl(value)
+            val newUrl = RuaApi.normalizeBaseUrl(value)
+            if (newUrl != serverUrl) {
+                // Otra agenda: sus temas y actividades no son los de la anterior (sin avisos falsos ni intereses ajenos).
+                prefs.edit().putBoolean("interests_initialized", false).putBoolean("baseline_initialized", false)
+                    .remove("known_activity_ids").remove("interest_categories").remove("interest_municipalities").apply()
+                interests = Interests(); onlyInterests = false; profile = null
+            }
+            serverUrl = newUrl
             prefs.edit().putString("server_url", serverUrl).apply()
             settingsOpen = false
         } catch (e: Exception) { error = e.message }
@@ -182,7 +235,7 @@ private fun FilterRow(label: String, options: List<String>, selected: String, on
 }
 
 @Composable
-private fun ActivityCard(activity: RuaActivity) {
+private fun ActivityCard(activity: RuaActivity, starred: Boolean = false) {
     val context = LocalContext.current
     val date = activity.startsAt.take(10).let { raw ->
         runCatching { LocalDate.parse(raw).format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale("es", "ES"))).uppercase(Locale("es", "ES")) }.getOrDefault(raw)
@@ -204,6 +257,7 @@ private fun ActivityCard(activity: RuaActivity) {
     Card(colors = CardDefaults.cardColors(containerColor = SurfaceDark), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(15.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (starred) Text("★ ", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Black)
                 Text(date, color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                 Spacer(Modifier.weight(1f))
                 Text(status, color = if (activity.status == "scheduled") Color(0xFF8DD6A8) else Color(0xFFFFC08A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
@@ -243,9 +297,10 @@ private fun ServerSettingsDialog(current: String, notifications: Boolean, onDism
         title = { Text("Conectar con tu Rúa") },
         text = {
             Column {
-                Text("Introduce la dirección HTTPS de tu servidor. No añadas /api al final.", color = Muted, fontSize = 13.sp)
+                Text("Introduce la dirección HTTPS de una agenda Rúa (tu servidor o un sitio de GitHub Pages). No añadas /api al final.", color = Muted, fontSize = 13.sp)
                 Spacer(Modifier.height(12.dp))
                 OutlinedTextField(value = value, onValueChange = { value = it }, label = { Text("https://rua.tudominio.es") }, singleLine = true)
+                TextButton(onClick = { value = DEMO_URL }) { Text("PROBAR CON LA AGENDA DE EJEMPLO (rap en Galicia)", color = Accent, fontSize = 11.sp) }
                 Spacer(Modifier.height(8.dp))
                 Text("Los avisos se consultan en segundo plano aproximadamente cada 6 horas. La primera sincronización crea una línea base y no genera avisos antiguos.", color = Muted, fontSize = 11.sp)
             }
@@ -253,4 +308,49 @@ private fun ServerSettingsDialog(current: String, notifications: Boolean, onDism
         confirmButton = { TextButton(onClick = { onSave(value) }) { Text("GUARDAR", color = Accent) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("CANCELAR") } },
         containerColor = SurfaceDark)
+}
+
+
+@Composable
+private fun InterestsDialog(
+    interests: Interests, categoryChoices: Map<String, String>, municipalities: List<String>, profile: RuaProfile?,
+    onDismiss: () -> Unit, onSave: (Interests) -> Unit
+) {
+    var cats by remember(interests) { mutableStateOf(interests.categories) }
+    var places by remember(interests) { mutableStateOf(interests.municipalities) }
+    AlertDialog(onDismissRequest = onDismiss,
+        title = { Text("Mis intereses") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text("Elige lo que te interesa: saldrá primero y solo de eso recibirás avisos. Sin nada marcado se muestra y avisa de todo.", color = Muted, fontSize = 12.sp)
+                if (profile != null && (profile.notify.isNotEmpty() || profile.highlight.isNotEmpty())) {
+                    TextButton(onClick = { cats = Activities.defaultInterests(profile).categories; places = emptySet() }) {
+                        Text(if (profile.example) "USAR EL PERFIL DE EJEMPLO DE ESTA AGENDA" else "USAR EL PERFIL DE ESTA AGENDA", color = Accent, fontSize = 11.sp)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("TEMAS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                if (categoryChoices.isEmpty()) Text("Todavía no hay temas disponibles.", color = Muted, fontSize = 12.sp)
+                categoryChoices.entries.forEach { entry ->
+                    CheckRow(entry.value, entry.key in cats) { on -> cats = if (on) cats + entry.key else cats - entry.key }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("LUGARES", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                if (municipalities.isEmpty()) Text("Todavía no hay lugares disponibles.", color = Muted, fontSize = 12.sp)
+                municipalities.forEach { place ->
+                    CheckRow(place, place in places) { on -> places = if (on) places + place else places - place }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(Interests(cats, places)) }) { Text("GUARDAR", color = Accent) } },
+        dismissButton = { TextButton(onClick = { cats = emptySet(); places = emptySet() }) { Text("LIMPIAR") } },
+        containerColor = SurfaceDark)
+}
+
+@Composable
+private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }, verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = checked, onCheckedChange = onChange)
+        Text(label, fontSize = 14.sp)
+    }
 }

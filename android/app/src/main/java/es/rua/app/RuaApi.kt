@@ -1,14 +1,24 @@
 package es.rua.app
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
 /** Cliente HTTP pequeño: sin SDKs propietarios ni dependencias de terceros. */
 object RuaApi {
-    fun activities(baseUrl: String): List<RuaActivity> {
+    fun activities(baseUrl: String): List<RuaActivity> = parseActivities(get(baseUrl, "/api/activities"))
+
+    /** Perfil por defecto que propone la agenda (destacados y avisos). null si el servidor no lo ofrece. */
+    fun profile(baseUrl: String): RuaProfile? = try { parseProfile(get(baseUrl, "/api/profile")) } catch (_: Exception) { null }
+
+    /** Nombres legibles de las categorías (id -> nombre). Vacío si el servidor no lo ofrece. */
+    fun categoryNames(baseUrl: String): Map<String, String> =
+        try { parseCategories(get(baseUrl, "/api/categories")) } catch (_: Exception) { emptyMap() }
+
+    private fun get(baseUrl: String, path: String): String {
         val base = normalizeBaseUrl(baseUrl)
-        val connection = (URL("$base/api/activities").openConnection() as HttpURLConnection).apply {
+        val connection = (URL("$base$path").openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 10_000
             readTimeout = 15_000
@@ -20,25 +30,54 @@ object RuaApi {
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             if (code !in 200..299) throw IllegalStateException("El servidor respondió HTTP $code")
-            val array = JSONObject(body).optJSONArray("activities") ?: return emptyList()
-            return buildList {
-                for (i in 0 until array.length()) {
-                    val item = array.optJSONObject(i) ?: continue
-                    add(RuaActivity(
-                        id = item.optString("id"), title = item.optString("title", "Actividad"),
-                        description = item.optString("description"), municipality = item.optString("municipality"),
-                        venue = item.optString("venue"), address = item.optString("address"),
-                        startsAt = item.optString("starts_at"), endsAt = item.optString("ends_at"),
-                        eventType = item.optString("event_type"), status = item.optString("status"),
-                        verification = item.optString("verification"), sourceName = item.optString("source_name"),
-                        sourceUrl = item.optString("source_url"), ticketUrl = item.optString("ticket_url"),
-                        announcedAt = item.optString("announced_at"), registrationOpensAt = item.optString("registration_opens_at"),
-                        categories = item.optJSONArray("categories")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty(),
-                        entities = item.optJSONArray("entities")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it)?.optString("name") } }.orEmpty()
-                    ))
-                }
-            }
+            return body
         } finally { connection.disconnect() }
+    }
+
+    fun parseActivities(body: String): List<RuaActivity> {
+        val array = JSONObject(body).optJSONArray("activities") ?: return emptyList()
+        return buildList {
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                val firstSource = item.optJSONArray("sources")?.optJSONObject(0)
+                add(RuaActivity(
+                    id = item.text("id"), title = item.text("title").ifBlank { "Actividad" },
+                    description = item.text("description"), municipality = item.text("municipality"),
+                    venue = item.text("venue"), address = item.text("address"),
+                    startsAt = item.text("starts_at"), endsAt = item.text("ends_at"),
+                    eventType = item.text("event_type"), status = item.text("status"),
+                    verification = item.text("verification"),
+                    sourceName = item.text("source_name").ifBlank { firstSource?.text("source_name").orEmpty() },
+                    sourceUrl = item.text("source_url"), ticketUrl = item.text("ticket_url"),
+                    announcedAt = item.text("announced_at"), registrationOpensAt = item.text("registration_opens_at"),
+                    categories = item.strings("categories"),
+                    entities = item.optJSONArray("entities")?.let { a ->
+                        (0 until a.length()).mapNotNull { a.optJSONObject(it)?.text("name")?.takeIf { n -> n.isNotBlank() } }
+                    }.orEmpty(),
+                    categoryIds = item.strings("category_ids"),
+                    highlight = item.optBoolean("highlight", false)
+                ))
+            }
+        }
+    }
+
+    fun parseProfile(body: String): RuaProfile {
+        val o = JSONObject(body)
+        return RuaProfile(
+            name = o.text("name"), highlight = o.strings("highlight"), notify = o.strings("notify"),
+            showOthers = o.optBoolean("show_others", true), example = o.optBoolean("example", false)
+        )
+    }
+
+    fun parseCategories(body: String): Map<String, String> {
+        val array = if (body.trimStart().startsWith("[")) JSONArray(body) else JSONObject(body).optJSONArray("categories") ?: JSONArray()
+        val out = LinkedHashMap<String, String>()
+        for (i in 0 until array.length()) {
+            val c = array.optJSONObject(i) ?: continue
+            val id = c.text("id")
+            if (id.isNotBlank()) out[id] = c.text("name").ifBlank { id }
+        }
+        return out
     }
 
     fun normalizeBaseUrl(value: String): String {
@@ -51,11 +90,26 @@ object RuaApi {
     }
 }
 
+// En Android, optString() devuelve la palabra "null" cuando el JSON trae null (p. ej. venue): se evita aquí.
+private fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(key)
+
+private fun JSONObject.strings(key: String): List<String> {
+    val a = optJSONArray(key) ?: return emptyList()
+    return (0 until a.length()).mapNotNull { if (a.isNull(it)) null else a.optString(it) }
+}
+
 data class RuaActivity(
     val id: String, val title: String, val description: String, val municipality: String,
     val venue: String, val address: String, val startsAt: String, val endsAt: String,
     val eventType: String, val status: String, val verification: String,
     val sourceName: String, val sourceUrl: String, val ticketUrl: String,
     val announcedAt: String, val registrationOpensAt: String,
-    val categories: List<String>, val entities: List<String>
+    val categories: List<String>, val entities: List<String>,
+    val categoryIds: List<String> = emptyList(), val highlight: Boolean = false
+)
+
+/** Propuesta de la agenda (perfil de ejemplo o el que defina quien la publica). Cada persona puede cambiarla. */
+data class RuaProfile(
+    val name: String, val highlight: List<String>, val notify: List<String>,
+    val showOthers: Boolean, val example: Boolean
 )

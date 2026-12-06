@@ -62,7 +62,7 @@ def get_instance_config():
     if not isinstance(data, dict):
         raise ValueError("instance.json debe contener un objeto JSON")
     merged = {**defaults, **data}
-    if merged["geographic_mode"] not in ("local", "regional", "unrestricted"):
+    if merged["geographic_mode"] not in ("local", "regional", "unrestricted", "reach"):
         raise ValueError("geographic_mode no válido en instance.json")
     if not isinstance(merged.get("municipalities"), list) or any(not isinstance(x, str) or not x.strip() for x in merged["municipalities"]):
         raise ValueError("municipalities debe ser una lista de localidades")
@@ -82,7 +82,8 @@ def get_profile():
     """Perfil de intereses de la instancia (profile.json). Sin fichero: agenda neutra, sin destacados ni avisos.
     El perfil incluido (rap en Galicia) es solo un ejemplo: se sustituye o se borra sin tocar el código."""
     import json
-    defaults = {"name": "", "highlight": [], "notify": [], "show_others": True, "interests": {}, "category_rules": {}}
+    defaults = {"name": "", "highlight": [], "notify": [], "show_others": True, "example": False, "interests": {}, "category_rules": {},
+                "follow": [], "notify_tiers": ["followed", "affine"], "discover": {"category": "musica", "min_events": 3, "min_share": 0.3}, "reach": None}
     path = config_path("profile.json")
     if not path.exists():
         path = ROOT / "profile.json"
@@ -100,6 +101,8 @@ def get_profile():
             raise ValueError(f"profile.json: {key} debe ser una lista de ids de categoría")
     if not isinstance(prof["show_others"], bool):
         raise ValueError("profile.json: show_others debe ser booleano")
+    if not isinstance(prof["example"], bool):
+        raise ValueError("profile.json: example debe ser booleano")
     if not isinstance(prof["interests"], dict):
         raise ValueError("profile.json: interests debe ser un objeto {categoría: {...}}")
     for cid, cfg in prof["interests"].items():
@@ -108,8 +111,68 @@ def get_profile():
     if not isinstance(prof["category_rules"], dict) or any(
             not isinstance(v, list) or any(not isinstance(k, str) for k in v) for v in prof["category_rules"].values()):
         raise ValueError("profile.json: category_rules debe ser {categoría: [palabras]}")
+    prof["follow"] = validate_follow(prof["follow"])
+    if not isinstance(prof["notify_tiers"], list) or any(t not in ("followed", "affine", "discover") for t in prof["notify_tiers"]):
+        raise ValueError("profile.json: notify_tiers solo admite followed, affine y discover")
+    d = prof["discover"]
+    if not isinstance(d, dict) or not isinstance(d.get("category", ""), str):
+        raise ValueError("profile.json: discover debe ser {category, min_events, min_share}")
+    prof["discover"] = {**{"category": "musica", "min_events": 3, "min_share": 0.3}, **d}
+    prof["reach"] = validate_reach(prof["reach"]) if prof["reach"] else None
     _PROFILE_CACHE.update(stamp=stamp, value=prof)
     return prof
+
+
+def validate_follow(follow):
+    """Artistas seguidos: cadenas o {name, aliases}. Devuelve [{name, aliases}]."""
+    if not isinstance(follow, list):
+        raise ValueError("profile.json: follow debe ser una lista de artistas")
+    out = []
+    for f in follow:
+        if isinstance(f, str) and f.strip():
+            out.append({"name": f.strip(), "aliases": []})
+        elif isinstance(f, dict) and isinstance(f.get("name"), str) and f["name"].strip() and isinstance(f.get("aliases", []), list):
+            out.append({"name": f["name"].strip(), "aliases": [a for a in f.get("aliases", []) if isinstance(a, str) and a.strip()]})
+        else:
+            raise ValueError(f"profile.json: entrada de follow no válida: {f!r}")
+    return out
+
+
+def validate_reach(reach):
+    """profile.json › reach: anclas con radio, multiplicadores por interés, épocas del año y modos."""
+    def num(v, what, minimum=0.0, strict=True):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or (v <= minimum if strict else v < minimum):
+            raise ValueError(f"profile.json: reach.{what} debe ser un número {'mayor que' if strict else 'no menor que'} {minimum}")
+        return float(v)
+    if not isinstance(reach, dict): raise ValueError("profile.json: reach debe ser un objeto")
+    anchors = reach.get("anchors")
+    if not isinstance(anchors, list) or not anchors: raise ValueError("profile.json: reach.anchors debe ser una lista con al menos una ancla")
+    clean = []
+    for a in anchors:
+        if not isinstance(a, dict) or not isinstance(a.get("place"), str) or not a["place"].strip():
+            raise ValueError(f"profile.json: ancla no válida: {a!r}")
+        modes = a.get("modes", [])
+        if not isinstance(modes, list) or any(not isinstance(m, str) for m in modes): raise ValueError("profile.json: anchor.modes debe ser una lista de nombres de modo")
+        clean.append({"place": a["place"].strip(), "km": num(a.get("km"), "anchors[].km"), "modes": modes})
+    tiers = {"followed": 250.0, "affine": 1.0, "discover": 0.6}
+    for k, v in (reach.get("tiers") or {}).items():
+        if k not in tiers: raise ValueError(f"profile.json: reach.tiers.{k} desconocido (followed, affine, discover)")
+        tiers[k] = num(v, f"tiers.{k}", 0.0, strict=(k != "discover"))
+    seasons = []
+    for s in reach.get("seasons") or []:
+        months = s.get("months") if isinstance(s, dict) else None
+        if not isinstance(months, list) or not months or any(isinstance(m, bool) or not isinstance(m, int) or not 1 <= m <= 12 for m in months):
+            raise ValueError("profile.json: reach.seasons[].months debe ser una lista de meses 1-12")
+        seasons.append({"months": months, "factor": num(s.get("factor"), "seasons[].factor")})
+    modes = {"normal": 1.0}
+    for k, v in (reach.get("modes") or {}).items():
+        modes[k] = num(v.get("factor") if isinstance(v, dict) else v, f"modes.{k}")
+    mode = reach.get("mode", "normal")
+    if mode not in modes: raise ValueError(f"profile.json: reach.mode «{mode}» no está en reach.modes")
+    for a in clean:
+        for m in a["modes"]:
+            if m not in modes: raise ValueError(f"profile.json: el ancla «{a['place']}» usa el modo «{m}», que no existe en reach.modes")
+    return {"anchors": clean, "tiers": tiers, "seasons": seasons, "modes": modes, "mode": mode, "ingest_km": num(reach.get("ingest_km", 150), "ingest_km")}
 
 
 _TITLE_STOP = {"de", "del", "la", "el", "los", "las", "y", "e", "o", "a", "en", "con", "do", "da", "dos", "das",
@@ -132,13 +195,27 @@ def similar_titles(a, b):
         return False
     if ta <= tb or tb <= ta:
         return True
-    return len(ta & tb) / len(ta | tb) >= 0.6
+    # Parecidos pero no contenidos («Visita guiada ao museo» / «…ao castelo»): solo si casi coinciden.
+    return len(ta & tb) >= 3 and len(ta & tb) / len(ta | tb) >= 0.75
+
+
+def _minutes(starts_at):
+    m = re.search(r"T(\d{2}):(\d{2})", starts_at or "")
+    if not m: return None
+    v = int(m.group(1)) * 60 + int(m.group(2))
+    return None if v == 0 else v          # 00:00 = «sin hora» (actividad de día completo)
+
+
+def _times_compatible(a, b):
+    """Dos sesiones con horas muy distintas el mismo día no son el mismo evento."""
+    x, y = _minutes(a), _minutes(b)
+    return x is None or y is None or abs(x - y) <= 120
 
 
 def municipality_allowed(name):
     config = get_instance_config()
-    if config["geographic_mode"] == "unrestricted":
-        return True
+    if config["geographic_mode"] in ("unrestricted", "reach"):
+        return True        # «reach»: lo decide el alcance del perfil (collector/geo), no una lista de municipios
     allowed = {norm(x) for x in config.get("municipalities", [])}
     return bool(allowed and norm(name) in allowed)
 
@@ -254,7 +331,7 @@ def init_db():
         for row in legacy_rows:
             category = "rap" if norm(row["style"]) in ("rap", "trap", "drill", "underground", "rap gallego") else "musica"
             fp = hashlib.sha256("|".join((norm(row["artist"]), norm(row["city"]), norm(row["date"]))).encode()).hexdigest()
-            cur = db.execute("""INSERT OR IGNORE INTO activities
+            db.execute("""INSERT OR IGNORE INTO activities
               (fingerprint,title,description,municipality,starts_at,announced_at,registration_opens_at,
                event_type,status,verification,source_url,ticket_url,legacy_event_id,created_at,updated_at)
               VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
@@ -513,7 +590,8 @@ def upsert_activity(data):
             # Misma fecha y municipio con título equivalente (p. ej. ICS y RSS de la misma agenda): es el mismo evento.
             for cand in db.execute("SELECT * FROM activities WHERE municipality=? AND substr(starts_at,1,10)=?",
                                    (ev["municipality"], ev["starts_at"][:10])).fetchall():
-                if similar_titles(ev["title"], cand["title"]) and not (venue_id and cand["venue_id"] and venue_id != cand["venue_id"]):
+                if (similar_titles(ev["title"], cand["title"]) and _times_compatible(ev["starts_at"], cand["starts_at"])
+                        and not (venue_id and cand["venue_id"] and venue_id != cand["venue_id"])):
                     old = cand
                     break
         if old:
@@ -573,15 +651,18 @@ def upsert_activity(data):
         return activity_id, created
 
 
-def get_activities(limit=500):
+def get_activities(limit=500, unlimited=False):
+    """Actividades vigentes (hoy o en curso). `limit` se acota a 1000 para la API pública; la exportación estática usa unlimited=True."""
+    today = date.today().isoformat()
     with connect() as db:
         rows = db.execute("""SELECT a.*,v.name AS venue,v.address,
           GROUP_CONCAT(DISTINCT c.id) AS category_ids,GROUP_CONCAT(DISTINCT c.name) AS categories
           FROM activities a LEFT JOIN venues v ON v.id=a.venue_id
           LEFT JOIN activity_categories ac ON ac.activity_id=a.id
           LEFT JOIN categories c ON c.id=ac.category_id
-          WHERE substr(a.starts_at,1,10)>=? AND a.review!='rejected' GROUP BY a.id ORDER BY a.starts_at,a.title LIMIT ?""",
-          (date.today().isoformat(), max(1, min(int(limit), 1000)))).fetchall()
+          WHERE substr(COALESCE(NULLIF(a.ends_at,''),a.starts_at),1,10)>=? AND a.review!='rejected' GROUP BY a.id
+          ORDER BY CASE WHEN substr(a.starts_at,1,10)<? THEN ? ELSE substr(a.starts_at,1,10) END, a.starts_at, a.title LIMIT ?""",
+          (today, today, today, -1 if unlimited else max(1, min(int(limit), 1000)))).fetchall()
         result = [dict(r) for r in rows]
         highlighted = set(get_profile()["highlight"])
         for item in result:

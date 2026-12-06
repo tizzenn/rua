@@ -2,6 +2,14 @@
 
 Primera implementación del cliente Android de Rúa. Consume la API generalista ya existente del servidor v3.5; no duplica el recolector ni la base de datos.
 
+## Una app para cualquier lugar y cualquier público
+La app **no lleva ningún lugar ni tema fijado**. Tú indicas la dirección de una agenda Rúa (tu servidor o un sitio de GitHub Pages) y la app:
+- Saca los **lugares** de los datos de esa agenda (no hay una lista de ciudades en el código).
+- Parte del **perfil que propone la agenda** (p. ej. el de ejemplo «rap en Galicia», marcado como ejemplo), pero cada persona elige **sus temas y sus lugares** en *Mis intereses*; se guardan solo en el móvil.
+- Muestra primero (★) lo que encaja con tus intereses y **solo avisa de eso**. Sin intereses marcados, muestra y avisa de todo.
+- Al cambiar de agenda se reinician los intereses y la línea base de avisos, para no recibir avisos falsos ni temas de otra agenda.
+- Funciona igual con el sitio estático de GitHub Pages (`/api/activities`, `/api/profile`, `/api/categories`) que con el servidor Python.
+
 ## Funciones de esta versión
 
 - Agenda de actividades desde `GET /api/activities`.
@@ -31,6 +39,13 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 En el primer arranque, abre Ajustes y configura la URL HTTPS pública de tu instancia Rúa.
+
+## Cambios de 0.2.0
+- Intereses por persona (temas y lugares), con avisos solo de lo que te interesa.
+- Lugares dinámicos (antes el filtro llevaba tres ciudades fijas) y perfil de la agenda como punto de partida.
+- Corrección: un `null` del servidor (p. ej. recinto sin datos) ya no se muestra como la palabra «null».
+- Pruebas unitarias del procesado de datos y de los intereses (`gradle testDebugUnitTest`).
+- El APK de depuración se genera en GitHub Actions y se descarga como artefacto `rua-android-debug`.
 
 ## Limitaciones conocidas de 0.1.0
 

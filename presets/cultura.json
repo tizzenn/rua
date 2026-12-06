@@ -1,0 +1,107 @@
+{
+  "description": "Teatro, cine, exposiciones y charlas.",
+  "name": "Cultura",
+  "example": false,
+  "highlight": [
+    "teatro",
+    "cine",
+    "exposiciones",
+    "charlas"
+  ],
+  "notify": [],
+  "show_others": true,
+  "interests": {},
+  "category_rules": {
+    "musica": [
+      "concierto",
+      "concerto",
+      "recital",
+      "música",
+      "musica"
+    ],
+    "clasica-jazz": [
+      "jazz",
+      "sinfónica",
+      "sinfonica",
+      "orquestra",
+      "orquesta",
+      "coral"
+    ],
+    "rock": [
+      "rock",
+      "metal",
+      "punk"
+    ],
+    "electronica": [
+      "electrónica",
+      "electronica",
+      "dj set",
+      "techno"
+    ],
+    "teatro": [
+      "teatro",
+      "danza",
+      "contacontos",
+      "contacuentos",
+      "monólogo",
+      "monologo",
+      "títeres",
+      "titeres"
+    ],
+    "cine": [
+      "cine",
+      "filme",
+      "película",
+      "pelicula",
+      "documental",
+      "curtametraxe"
+    ],
+    "exposiciones": [
+      "exposición",
+      "exposicion",
+      "mostra",
+      "inauguración",
+      "inauguracion"
+    ],
+    "talleres": [
+      "taller",
+      "obradoiro",
+      "curso"
+    ],
+    "charlas": [
+      "charla",
+      "conferencia",
+      "xornada",
+      "xornadas",
+      "congreso",
+      "presentación do libro",
+      "presentacion del libro"
+    ],
+    "rutas": [
+      "ruta",
+      "sendeirismo",
+      "paseo guiado"
+    ],
+    "running-trail": [
+      "carreira",
+      "carrera popular",
+      "trail",
+      "maratón",
+      "maraton"
+    ],
+    "ciclismo": [
+      "ciclismo",
+      "bicicleta",
+      "btt"
+    ],
+    "fiestas-ferias": [
+      "festa",
+      "feira",
+      "romaría",
+      "romeria",
+      "magosto",
+      "entroido",
+      "carnaval"
+    ]
+  }
+}

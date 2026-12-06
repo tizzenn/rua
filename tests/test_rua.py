@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 TMP = Path(tempfile.mkdtemp())
 CONF = TMP / "conf"
-shutil.copytree(ROOT, CONF, ignore=shutil.ignore_patterns("android", ".git", "tests", "*.zip", "__pycache__", ".github"))
+FIX = ROOT / "tests" / "fixtures"          # copia congelada de la config de EJEMPLO: las pruebas no dependen de tu perfil ni de tus fuentes
+shutil.copytree(FIX, CONF)
 os.environ.update(RUA_DB=str(TMP / "t.sqlite3"), RUA_CONFIG_DIR=str(CONF), RUA_ADMIN_TOKEN="t" * 32, RUA_FETCH_DELAY="0")
 import core, collector, push, server  # noqa: E402
 
@@ -38,7 +39,7 @@ class TestProfile(Base):
     def test_no_profile_means_neutral_agenda(self):
         empty = TMP / "empty"; empty.mkdir(exist_ok=True)
         for name in ("instance.json", "categories.json", "artists.json"):      # todo menos profile.json
-            shutil.copyfile(ROOT / name, empty / name)
+            shutil.copyfile(FIX / name, empty / name)
         with mock.patch.object(core, "ROOT", empty), mock.patch.object(core, "CONFIG_DIR", empty):
             p = core.get_profile()
             self.assertEqual((p["highlight"], p["notify"], p["interests"], p["show_others"]), ([], [], {}, True))
@@ -52,14 +53,14 @@ class TestProfile(Base):
             self.assertIn("running-trail", cats(item("Trail do Miño", "Ourense", "Ourense"))[0])
             self.assertNotIn("rap", cats(item("Noite de rap", "Ourense", "Ourense"))[0])
         finally:
-            shutil.copyfile(ROOT / "profile.json", CONF / "profile.json")
+            shutil.copyfile(FIX / "profile.json", CONF / "profile.json")
 
     def test_invalid_profile_rejected(self):
         (CONF / "profile.json").write_text(json.dumps({"highlight": "rap"}))
         try:
             with self.assertRaises(ValueError): core.get_profile()
         finally:
-            shutil.copyfile(ROOT / "profile.json", CONF / "profile.json")
+            shutil.copyfile(FIX / "profile.json", CONF / "profile.json")
 
 
 class TestCategories(Base):
@@ -209,7 +210,7 @@ class TestRunAndNotify(Base):
         try:
             with contextlib.redirect_stdout(io.StringIO()): collector.run()
         finally:
-            shutil.copyfile(ROOT / "sources.json", CONF / "sources.json")
+            shutil.copyfile(FIX / "sources.json", CONF / "sources.json")
         by_title = {a["title"]: a for a in core.get_activities()}
         self.assertEqual(set(by_title) & {"Concerto de Rap Galego", "Obradoiro de cerámica", "Charla en Ribadavia"},
                          {"Concerto de Rap Galego", "Obradoiro de cerámica"})        # Ribadavia fuera
@@ -221,6 +222,7 @@ class TestRunAndNotify(Base):
         sent = []
         with mock.patch.object(push, "_send", lambda p: sent.append(p) or (1, 0)), mock.patch.object(push, "available", lambda: True), \
              contextlib.redirect_stdout(io.StringIO()):
+            with core.connect() as db: db.execute("UPDATE activities SET notified_at='x', notified_status=status")   # aísla el estado: más de 3 pendientes se resumen en un solo aviso
             core.upsert_activity({"title": "Aviso Rap", "municipality": "Vigo", "starts_at": day(70), "category_ids": ["musica", "rap"]})
             core.upsert_activity({"title": "Aviso Taller", "municipality": "Vigo", "starts_at": day(70), "category_ids": ["talleres"]})
             push.notify_activities()
@@ -242,7 +244,7 @@ class TestRunAndNotify(Base):
                 core.upsert_activity({"title": "Sin Avisos", "municipality": "Vigo", "starts_at": day(72), "category_ids": ["rap"]})
                 sent.clear(); push.notify_activities(); self.assertEqual(sent, [])
             finally:
-                shutil.copyfile(ROOT / "profile.json", CONF / "profile.json")
+                shutil.copyfile(FIX / "profile.json", CONF / "profile.json")
 
     def test_4_mark_only_marks_without_sending(self):
         core.upsert_activity({"title": "Solo Marcar", "municipality": "Ourense", "starts_at": day(73), "category_ids": ["rap"]})
@@ -265,7 +267,7 @@ class TestRunAndNotify(Base):
             out = io.StringIO()
             with contextlib.redirect_stdout(out): collector.inspect("ICS local")
         finally:
-            shutil.copyfile(ROOT / "sources.json", CONF / "sources.json")
+            shutil.copyfile(FIX / "sources.json", CONF / "sources.json")
         t = out.getvalue()
         self.assertIn("Elementos leídos: 3", t); self.assertIn("★", t); self.assertIn("municipio fuera de ámbito (Ribadavia)", t)
 
@@ -295,18 +297,12 @@ class TestLaGanzua(Base):
             self.assertEqual(ev["municipality"] if ev else why, expected)
         self.assertIn("A Coruña", collector.to_activity(item("Concerto", "Sala Pantalán", ""), SRC)[1])
 
-    def test_sources_json_is_valid_for_the_admin_validator(self):
-        data = json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))
-        out = server.validate_sources(data)
-        ganzua = next(s for s in out if s["name"].startswith("La Ganzúa"))
-        self.assertEqual(len(ganzua["urls"]), 5); self.assertTrue(all(u.startswith("https://www.laganzua.net/conciertos/") for u in ganzua["urls"]))
-
 
 class TestHealthAndReview(Base):
     def write_sources(self, names, disabled=()):
         (CONF / "sources.json").write_text(json.dumps([{"name": n, "type": "ics", "url": "https://x.example/" + n, "enabled": n not in disabled} for n in names]))
 
-    def tearDown(self): shutil.copyfile(ROOT / "sources.json", CONF / "sources.json")
+    def tearDown(self): shutil.copyfile(FIX / "sources.json", CONF / "sources.json")
 
     def test_health_alert_once_recovery_and_zero_items_count_as_bad(self):
         self.write_sources(["Salud A", "Salud B", "Salud C"], disabled=("Salud C",))
@@ -403,12 +399,6 @@ class TestRound4(Base):
             items = list(collector.collect_jsonld_pages(src))
         self.assertEqual(sorted(i["title"] for i in items), ["Al-Safir", "Otro", "Reality"])
 
-    def test_rss_source_is_disabled_with_reason_and_ics_stays(self):
-        src = {s["name"]: s for s in json.loads((ROOT / "sources.json").read_text(encoding="utf-8"))}
-        rss = next(s for n, s in src.items() if "RSS oficial" in n)
-        self.assertFalse(rss["enabled"]); self.assertIn("sin fecha", rss["disabled_reason"])
-        self.assertTrue(next(s for n, s in src.items() if "Calendario ICS" in n)["enabled"])
-
     def test_gitignore_protects_database_and_keys(self):
         ignored = (ROOT / ".gitignore").read_text(encoding="utf-8")
         for pattern in ("*.sqlite3", "*.pem", "__pycache__/", ".env"):
@@ -421,7 +411,7 @@ class TestRound4(Base):
         try:
             with mock.patch.object(collector, "fetch", lambda u: ics), contextlib.redirect_stdout(out): collector.run(dry=True)
         finally:
-            shutil.copyfile(ROOT / "sources.json", CONF / "sources.json")
+            shutil.copyfile(FIX / "sources.json", CONF / "sources.json")
         self.assertIn("DESCARTADO: municipio fuera de ámbito (Lugo) | Evento en Lugo", out.getvalue())
 
 
@@ -527,5 +517,613 @@ class TestFreeHosting(Base):
         self.assertNotIn("secrets.GITHUB_TOKEN", wf.replace("github.token", ""))   # solo el token por defecto, sin secretos propios salvo ntfy
 
 
+class TestLiveConfigIsValid(Base):
+    """Valida los ficheros REALES del proyecto sin afirmar su contenido: así se puede personalizar la agenda
+    (configure.py, sources.json, profile.json…) y el despliegue sigue pasando las pruebas."""
+
+    def test_live_files_parse_and_pass_the_validators(self):
+        with mock.patch.object(core, "CONFIG_DIR", ROOT):
+            cfg = core.get_instance_config(); prof = core.get_profile()
+        self.assertIn(cfg["geographic_mode"], ("local", "regional", "unrestricted", "reach"))
+        valid = {c["id"] for c in json.loads((ROOT / "categories.json").read_text(encoding="utf-8"))}
+        used = set(prof["highlight"]) | set(prof["notify"]) | set(prof["interests"]) | set(prof["category_rules"])
+        self.assertTrue(used <= valid, f"profile.json usa categorías inexistentes: {sorted(used - valid)}")
+        server.validate_sources(json.loads((ROOT / "sources.json").read_text(encoding="utf-8")))
+        for name in ("venues.json", "artists.json", "review.json"):
+            if (ROOT / name).exists(): json.loads((ROOT / name).read_text(encoding="utf-8"))
+
+    def test_every_shipped_preset_is_valid(self):
+        valid = {c["id"] for c in json.loads((ROOT / "categories.json").read_text(encoding="utf-8"))}
+        for path in sorted((ROOT / "presets").glob("*.json")):
+            p = json.loads(path.read_text(encoding="utf-8"))
+            used = set(p.get("highlight", [])) | set(p.get("notify", [])) | set(p.get("interests", {})) | set(p.get("category_rules", {}))
+            self.assertTrue(used <= valid, f"{path.name}: {sorted(used - valid)}")
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
+import configure
+
+
+class TestConfigureAnyPlaceAnyAudience(Base):
+    def setUp(self):
+        super().setUp()
+        self.conf = TMP / f"cfg-{id(self)}"
+        shutil.copytree(CONF, self.conf, dirs_exist_ok=True, ignore=shutil.ignore_patterns("tests", "site", "state", "*.sqlite3"))
+        self.patch = mock.patch.object(core, "CONFIG_DIR", self.conf); self.patch.start()
+
+    def tearDown(self): self.patch.stop()
+
+    def run_cfg(self, *argv):
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            code = configure.main(list(argv))
+        return code, out.getvalue()
+
+    def test_every_preset_is_valid_and_only_rap_is_marked_as_example(self):
+        valid = {c["id"] for c in json.loads((FIX / "categories.json").read_text(encoding="utf-8"))}
+        found = configure.presets()
+        self.assertTrue({"rap", "running", "cultura", "neutral"} <= set(found))
+        for name, p in found.items():
+            self.run_cfg("--profile", name)
+            prof = core.get_profile()
+            used = set(prof["highlight"]) | set(prof["notify"]) | set(prof["interests"]) | set(prof["category_rules"])
+            self.assertTrue(used <= valid, f"{name}: {used - valid}")
+            self.assertEqual(prof["example"], name == "rap", name)
+        self.run_cfg("--profile", "neutral")
+        prof = core.get_profile()
+        self.assertEqual((prof["highlight"], prof["notify"], prof["interests"]), ([], [], {}))
+
+    def test_other_place_and_audience(self):
+        code, out = self.run_cfg("--name", "Agenda de Lugo", "--municipalities", "Lugo, Ribadeo", "--provinces", "Lugo", "--aliases", "Lucus=Lugo", "--profile", "running")
+        self.assertEqual(code, 0); self.assertIn("Lugo, Ribadeo", out); self.assertIn("running-trail", out)
+        cfg = core.get_instance_config()
+        self.assertEqual((cfg["name"], cfg["municipalities"], cfg["municipality_aliases"]), ("Agenda de Lugo", ["Lugo", "Ribadeo"], {"Lucus": "Lugo"}))
+        src = {"name": "S", "type": "ics", "model": "activity", "status": "announced"}
+        ev, _ = collector.to_activity(item("Carreira popular de Lugo", "Pavillón", "Lucus"), src)
+        self.assertEqual(ev["municipality"], "Lugo"); self.assertIn("running-trail", ev["category_ids"])      # alias + interés nuevo
+        self.assertIsNone(collector.to_activity(item("Carreira en Vigo", "Praza", "Vigo"), src)[0])        # Vigo ya no es de esta agenda
+        rap, _ = collector.to_activity(item("Noite de rap", "Sala", "Lugo"), {**src, "category_ids": ["musica"]})
+        self.assertNotIn("rap", rap["category_ids"])                                                         # el ejemplo de rap ya no manda
+
+    def test_everywhere_accepts_any_municipality(self):
+        self.run_cfg("--everywhere", "--profile", "neutral")
+        self.assertEqual(core.get_instance_config()["geographic_mode"], "unrestricted")
+        src = {"name": "S", "type": "ics", "model": "activity"}
+        for place in ("Madrid", "Valparaíso"):
+            ev, _ = collector.to_activity(item("Concierto en la plaza", "Plaza", place), src)
+            self.assertEqual(ev["municipality"], place)
+
+    def test_back_to_the_example_profile(self):
+        self.run_cfg("--profile", "neutral"); self.run_cfg("--profile", "rap")
+        prof = core.get_profile()
+        self.assertTrue(prof["example"]); self.assertIn("rap", prof["interests"])
+
+    def test_bad_arguments_fail_clearly_and_change_nothing(self):
+        before = (self.conf / "instance.json").read_text(encoding="utf-8")
+        for argv in (["--profile", "no-existe"], ["--everywhere", "--municipalities", "Lugo"], ["--aliases", "sinigual"],
+                     ["--municipalities", " , "], ["--aliases", "=Lugo"]):
+            with self.assertRaises(SystemExit): self.run_cfg(*argv)
+        self.assertEqual((self.conf / "instance.json").read_text(encoding="utf-8"), before)
+
+    def test_clear_sources_keeps_a_backup_and_is_opt_in(self):
+        original = (self.conf / "sources.json").read_text(encoding="utf-8")
+        _, out = self.run_cfg("--municipalities", "Lugo")
+        self.assertEqual((self.conf / "sources.json").read_text(encoding="utf-8"), original)    # sin la opción, no se toca
+        self.assertIn("sources.json", out)                                                       # y se avisa
+        self.run_cfg("--municipalities", "Lugo", "--clear-sources", "--clear-venues")
+        self.assertEqual(json.loads((self.conf / "sources.json").read_text(encoding="utf-8")), [])
+        self.assertEqual((self.conf / "sources.json.bak").read_text(encoding="utf-8"), original)
+        self.assertEqual(json.loads((self.conf / "venues.json").read_text(encoding="utf-8")), {"venues": []})
+
+    def test_profile_example_flag_is_public_and_validated(self):
+        with mock.patch.object(core, "CONFIG_DIR", self.conf):
+            self.assertTrue(core.get_profile()["example"] in (True, False))
+            (self.conf / "profile.json").write_text(json.dumps({"example": "si"}))
+            with self.assertRaises(ValueError): core.get_profile()
+
+
+class TestEngineeringReviewRegressions(Base):
+    """Cada prueba fija un defecto encontrado en la revisión técnica y reproducido antes de corregirlo."""
+
+    def act(self, title, d, municipality="Vigo", **kw):
+        return core.upsert_activity({"title": title, "municipality": municipality, "starts_at": d, "category_ids": ["cultura"], **kw})
+
+    # -- duplicados -------------------------------------------------------------------------------------------
+    def test_distinct_events_are_not_merged_by_the_fuzzy_matcher(self):
+        for a, b in (("Visita guiada ao museo", "Visita guiada ao castelo"),
+                     ("Taller de cerámica para adultos", "Taller de cerámica para nenos"),
+                     ("Concierto de Navidad del coro", "Concierto de Navidad de la banda"), ("Teatro", "Teatro infantil")):
+            self.assertFalse(core.similar_titles(a, b), (a, b))
+        for a, b in (("Hard GZ", "Hard GZ en concierto: LACOSTA II"), ("Museo en familia", "Museo en familia: obradoiro de cerámica")):
+            self.assertTrue(core.similar_titles(a, b), (a, b))
+
+    def test_same_day_sessions_far_apart_in_time_are_not_the_same_event(self):
+        base = day(120)
+        a, _ = self.act("Función Marea Alta Test", base + "T11:00:00+01:00")
+        b, c = self.act("Función Marea Alta Test: sesión tarde", base + "T20:00:00+01:00")
+        self.assertTrue(c and a != b)                                           # 9 h de diferencia: dos sesiones
+        x, _ = self.act("Función Marea Baja Test", base + "T20:00:00+01:00")
+        y, c2 = self.act("Función Marea Baja Test: estreno", base + "T21:00:00+01:00")
+        self.assertTrue(not c2 and x == y)                                      # 1 h: es el mismo evento en dos fuentes
+        z, c3 = self.act("Función Marea Baja Test: gala", base + "T00:00:00")   # sin hora: no puede descartarse por horario
+        self.assertTrue(not c3 and z == x)
+
+    # -- actividades de varios días ---------------------------------------------------------------------------
+    def ics(self, start, end, title="Exposición larga"):
+        e = f"DTEND;VALUE=DATE:{end.replace('-', '')}\n" if end else ""
+        return f"BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:{title}\nDTSTART;VALUE=DATE:{start.replace('-', '')}\n{e}LOCATION:Museo - Vigo\nEND:VEVENT\nEND:VCALENDAR\n".encode()
+
+    def test_exhibition_that_started_in_the_past_but_is_still_open_is_kept(self):
+        it = list(collector.read_ics(self.ics(day(-10), day(20))))[0]
+        self.assertEqual(it["ends_at"], day(19))                                # DTEND de día completo es exclusivo
+        ev, why = collector.to_activity(it, SRC)
+        self.assertIsNotNone(ev, why); self.assertEqual(ev["ends_at"], day(19))
+        core.upsert_activity(ev)
+        self.assertIn("Exposición larga", [a["title"] for a in core.get_activities()])
+
+    def test_finished_multi_day_event_is_past_and_single_day_has_no_end(self):
+        it = list(collector.read_ics(self.ics(day(-10), day(-1))))[0]           # acabó ayer
+        self.assertEqual(collector.to_activity(it, SRC)[1], "pasado")
+        one = list(collector.read_ics(self.ics(day(5), day(6))))[0]             # un solo día (DTEND exclusivo = día siguiente)
+        self.assertEqual(one["ends_at"], "")
+        self.assertEqual(list(collector.read_ics(self.ics(day(5), None)))[0]["ends_at"], "")
+
+    def test_ongoing_events_do_not_float_above_today_in_the_order(self):
+        core.upsert_activity({"title": "Orden en curso", "municipality": "Vigo", "starts_at": day(-30), "ends_at": day(60), "category_ids": ["cultura"]})
+        core.upsert_activity({"title": "Orden mañana", "municipality": "Vigo", "starts_at": day(1), "category_ids": ["cultura"]})
+        titles = [a["title"] for a in core.get_activities(unlimited=True)]
+        self.assertLess(titles.index("Orden en curso"), titles.index("Orden mañana"))   # en curso = «hoy», antes que mañana
+        core.upsert_activity({"title": "Orden terminada", "municipality": "Vigo", "starts_at": day(-30), "ends_at": day(-2), "category_ids": ["cultura"]})
+        self.assertNotIn("Orden terminada", [a["title"] for a in core.get_activities(unlimited=True)])
+
+    # -- nombres de artista ambiguos --------------------------------------------------------------------------
+    def test_common_words_in_the_artist_catalog_do_not_trigger_rap(self):
+        for t, place in (("Ánima Teatro presenta «O bosque»", "Auditorio - Vigo"), ("Cuentacuentos en el Arce", "Biblioteca - Ourense"),
+                         ("Kaixo! Encuentro de euskaldunes", "Casa de Cultura - Vigo"), ("Under 18: taller de robótica", "Aula - Ourense"),
+                         ("Aid: jornada de voluntariado", "Centro - Ourense")):
+            ev, why = collector.to_activity(item(t, place, place.split(" - ")[-1]), SRC)
+            self.assertNotIn("rap", ev["category_ids"], t)
+
+    def test_distinctive_names_and_musical_context_still_detect_rap(self):
+        self.assertIn("rap", cats(item("Hard GZ en concierto", "Sala X - Vigo", "Vigo"))[0])               # nombre distintivo
+        self.assertIn("rap", cats(item("Ánima en concierto", "Sala X - Vigo", "Vigo"))[0])                 # contexto musical por regla
+        ev, _ = collector.to_activity(item("Ánima", "Sala X", "Vigo"), {**SRC, "category_ids": ["musica"]})   # fuente de música
+        self.assertIn("rap", ev["category_ids"])
+
+    # -- robustez del recolector -------------------------------------------------------------------------------
+    def test_one_broken_item_does_not_abort_the_run_and_rejections_are_reported(self):
+        good = {"title": "Concerto de rap robusto", "text": "", "place": "Sala - Vigo", "city": "Vigo", "date": day(60), "url": ""}
+        bad = {"title": "Roto", "text": "", "place": "Sala - Vigo", "city": "Vigo", "date": day(60), "url": ""}
+        real = collector.to_activity
+        def flaky(it, s):
+            if it["title"] == "Roto": raise RuntimeError("fallo simulado")
+            return real(it, s)
+        srcs = [{"name": "Robusta", "type": "ics", "model": "activity", "url": "https://x.example/a", "enabled": True, "default_category": "cultura"}]
+        (CONF / "sources.json").write_text(json.dumps(srcs))
+        try:
+            out = io.StringIO()
+            with mock.patch.object(collector, "collect", lambda s: iter([bad, good])), mock.patch.object(collector, "to_activity", flaky), contextlib.redirect_stdout(out):
+                collector.run()
+        finally:
+            shutil.copyfile(FIX / "sources.json", CONF / "sources.json")
+        self.assertIn("Concerto de rap robusto", [a["title"] for a in core.get_activities(unlimited=True)])
+        self.assertIn("error interno (RuntimeError)", out.getvalue())
+        (CONF / "sources.json").write_text(json.dumps(srcs))
+        try:
+            out = io.StringIO()
+            with mock.patch.object(collector, "collect", lambda s: iter([{**good, "title": "Otro rap"}])), \
+                 mock.patch.object(core, "upsert_activity", side_effect=ValueError("categoría inexistente")), contextlib.redirect_stdout(out):
+                collector.run()
+        finally:
+            shutil.copyfile(FIX / "sources.json", CONF / "sources.json")
+        self.assertIn("rechazada al guardar: categoría inexistente", out.getvalue())
+
+    # -- exportación estática ---------------------------------------------------------------------------------
+    def test_static_export_has_no_silent_cap_and_truncates_long_descriptions(self):
+        with core.connect() as db:
+            db.execute("DELETE FROM activities")
+        for i in range(1100):
+            core.upsert_activity({"title": f"Masiva {i:04d} zeta{i}", "description": "d" * 5000, "municipality": "Vigo",
+                                  "starts_at": day(10 + i % 200), "category_ids": ["cultura"]})
+        out = TMP / "site-big"
+        with contextlib.redirect_stdout(io.StringIO()): publish_static.build(str(out))
+        data = json.loads((out / "activities.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["count"], 1100)                                       # antes: 1000 y sin aviso
+        self.assertTrue(all(len(a["description"]) <= publish_static.DESC_MAX + 1 for a in data["activities"]))
+        self.assertTrue(all(a.get("description_truncated") for a in data["activities"]))
+        self.assertLess((out / "activities.json").stat().st_size, 3_000_000)         # antes: ~13 MB con 1000 descripciones largas
+        self.assertEqual(len(core.get_activities(limit=5000)), 1000)                 # la API pública sigue acotada
+
+
+import re, subprocess, stat
+
+
+class TestWorkflowStateRestoreIsSafe(unittest.TestCase):
+    """El paso «Restaurar estado anterior» se ejecuta de verdad con un `gh` falso: si falla una descarga que SÍ debería
+    funcionar, el trabajo debe abortar (continuar con una base vacía sobrescribiría el estado guardado)."""
+
+    @staticmethod
+    def restore_script():
+        text = (ROOT / ".github" / "workflows" / "rua-agenda.yml").read_text(encoding="utf-8")
+        m = re.search(r"- name: Restaurar estado anterior\n(?:.*\n)*?\s+run: \|\n((?:          .*\n|\n)+)", text)
+        assert m, "no se encontró el paso de restauración"
+        return "".join(line[10:] if line.strip() else line for line in m.group(1).splitlines(True))
+
+    def run_with(self, mode):
+        work = Path(tempfile.mkdtemp()); bin_ = work / "bin"; bin_.mkdir()
+        fake = bin_ / "gh"
+        fake.write_text("""#!/bin/bash
+case "$1 $2" in
+  "release view")
+    [ "$FAKE_RELEASE" = "yes" ] || exit 1
+    if [[ "$*" == *"--json assets"* ]]; then [ "$FAKE_ASSET" = "yes" ] && echo "rua.sqlite3"; exit 0; fi
+    exit 0 ;;
+  "release download")
+    [ "$FAKE_DOWNLOAD" = "ok" ] || { echo "error de red" >&2; exit 1; }
+    dir=""; while [ $# -gt 0 ]; do [ "$1" = "--dir" ] && dir="$2"; shift; done
+    echo "DB" > "$dir/rua.sqlite3"; exit 0 ;;
+esac
+exit 0
+""")
+        fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+        env = {**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}", "GH_TOKEN": "x", **mode}
+        r = subprocess.run(["bash", "-c", self.restore_script()], cwd=work, env=env, capture_output=True, text=True)
+        return r, work
+
+    def test_first_run_without_release_continues(self):
+        r, work = self.run_with({"FAKE_RELEASE": "no", "FAKE_ASSET": "no", "FAKE_DOWNLOAD": "ok"})
+        self.assertEqual(r.returncode, 0, r.stderr); self.assertFalse((work / "state" / "rua.sqlite3").exists())
+
+    def test_existing_state_is_restored_with_a_backup_copy(self):
+        r, work = self.run_with({"FAKE_RELEASE": "yes", "FAKE_ASSET": "yes", "FAKE_DOWNLOAD": "ok"})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((work / "state" / "rua.sqlite3").exists()); self.assertTrue((work / "state" / "rua.prev.sqlite3").exists())
+
+    def test_failed_download_of_existing_state_aborts_instead_of_starting_empty(self):
+        r, work = self.run_with({"FAKE_RELEASE": "yes", "FAKE_ASSET": "yes", "FAKE_DOWNLOAD": "fail"})
+        self.assertNotEqual(r.returncode, 0)                                   # antes: «|| echo» lo tapaba y se sobrescribía el estado
+        self.assertFalse((work / "state" / "rua.sqlite3").exists())
+
+    def test_release_without_database_yet_continues(self):
+        r, _ = self.run_with({"FAKE_RELEASE": "yes", "FAKE_ASSET": "no", "FAKE_DOWNLOAD": "ok"})
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_permissions_are_least_privilege_per_job(self):
+        wf = (ROOT / ".github" / "workflows" / "rua-agenda.yml").read_text(encoding="utf-8")
+        top = wf.split("jobs:")[0]
+        self.assertIn("contents: read", top); self.assertNotIn("contents: write", top)
+        self.assertIn("integrity_check", wf)
+
+    def test_ntfy_server_must_be_https(self):
+        for bad in ("http://evil.example", "file:///etc/passwd", "ftp://x"):
+            r = subprocess.run([sys.executable, "-c", "import ci_notify"], cwd=ROOT, env={**os.environ, "NTFY_SERVER": bad, "RUA_DB": str(TMP / "x.sqlite3")},
+                               capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0, bad)
+
+
+class TestLndcCoverage(Base):
+    """Caso real: «Los Niños del Caminito» (Vigo, MasterClub, 5-12-2026) no salía porque ninguna fuente activa lo listaba."""
+    PAGE = lambda self, typ, name, desc="": f"""<script type="application/ld+json">{{"@type":"{typ}","name":"{name}","startDate":"2026-12-05T20:30:00+01:00",
+       "description":"{desc}","location":{{"name":"Sala MasterClub","address":{{"addressLocality":"Vigo"}}}},"url":"https://t.example/e"}}</script>""".encode()
+    GENERIC = {"name": "Entradas", "type": "jsonld", "model": "activity", "status": "unverified"}    # sin categoría base: web generalista
+
+    def test_catalog_knows_the_group_even_without_the_word_rap(self):
+        it = list(collector.read_jsonld(self.PAGE("MusicEvent", "LOS NIÑOS DEL CAMINITO - VIGO")))[0]
+        ev, why = collector.to_activity(it, self.GENERIC)
+        self.assertIsNotNone(ev, why); self.assertEqual(ev["municipality"], "Vigo"); self.assertIn("rap", ev["category_ids"])
+        self.assertIn("musica", ev["category_ids"])                  # contexto musical por el tipo MusicEvent de schema.org
+
+    def test_schema_type_gives_context_only_when_it_says_music(self):
+        it = list(collector.read_jsonld(self.PAGE("Event", "Nadal Bus Vigo 2026/2027", "Autobús de Navidad con rap en la radio")))[0]
+        ev, _ = collector.to_activity(it, self.GENERIC)
+        self.assertNotIn("rap", ev["category_ids"])                  # «rap» suelto en la descripción de un evento no musical no cuenta
+        theatre = list(collector.read_jsonld(self.PAGE("TheaterEvent", "Obra de teatro")))[0]
+        self.assertEqual(theatre["category_hints"], ["teatro"])
+
+    def test_alias_lndc_and_the_warning_about_rulo(self):
+        self.assertIn("rap", cats(item("LNDC en concierto", "Sala X", "Vigo"))[0])
+        # «Rulo» solo existe también como Rulo y la Contrabanda (rock): no debe disparar rap por sí solo
+        self.assertNotIn("rap", cats(item("Rulo y la Contrabanda", "Auditorio", "Vigo"))[0])
+
+
+# ================= Alcance por distancia (geo / relevance / recolector / avisos / exportación) =================
+import geo, relevance
+from datetime import date as _date
+
+
+def reach_dir():
+    """Config temporal «reach» (congelada en tests/fixtures): no depende de tu perfil real."""
+    d = Path(tempfile.mkdtemp())
+    for src_name, dst in (("instance_reach.json", "instance.json"), ("profile_reach.json", "profile.json"), ("categories.json", "categories.json"),
+                          ("venues.json", "venues.json"), ("artists.json", "artists.json"), ("sources.json", "sources.json"), ("places.csv", "places.csv")):
+        shutil.copyfile(FIX / src_name, d / dst)
+    return d
+
+
+class ReachBase(Base):
+    def setUp(self):
+        super().setUp()
+        self.dir = reach_dir()
+        self.p = mock.patch.object(core, "CONFIG_DIR", self.dir); self.p.start()
+        collector._VENUES = None
+
+    def tearDown(self):
+        self.p.stop(); collector._VENUES = None
+
+    def set_profile(self, **changes):
+        prof = json.loads((self.dir / "profile.json").read_text(encoding="utf-8")); prof.update(changes)
+        (self.dir / "profile.json").write_text(json.dumps(prof), encoding="utf-8")
+
+
+class TestGeo(ReachBase):
+    def test_gazetteer_covers_galicia_and_resolves_the_right_mos(self):
+        by_key, _ = geo.load_places()
+        self.assertGreaterEqual(len({p.name for p in by_key.values()}), 300)
+        mos, vigo = geo.find_place("Mos"), geo.find_place("Vigo")
+        self.assertEqual((mos.province, mos.source), ("Pontevedra", "manual"))
+        self.assertLess(geo.haversine_km(vigo.lat, vigo.lon, mos.lat, mos.lon), 15)     # el Mos de Lugo estaría a ~140 km
+        for n in ("O Porriño", "Porriño", "Cangas", "Ames", "Barbadás", "Redondela", "Nigrán"):
+            self.assertIsNotNone(geo.find_place(n), n)
+
+    def test_aliases_articles_and_provinces_in_names(self):
+        self.assertEqual(geo.find_place("Orense").name, "Ourense")
+        self.assertEqual(geo.find_place("Santiago").name, "Santiago de Compostela")
+        self.assertEqual(geo.find_place("La Coruña").name, "A Coruña")
+        self.assertEqual(geo.find_place("Vigo (Pontevedra)").name, "Vigo")
+        self.assertEqual(geo.find_place("coruña").name, "A Coruña")
+        self.assertIsNone(geo.find_place("Villa Inventada")); self.assertIsNone(geo.find_place(""))
+
+    def test_known_distances_are_plausible(self):
+        d = lambda a, b: geo.haversine_km(*[getattr(geo.find_place(x), k) for x in (a,) for k in ("lat", "lon")], *[getattr(geo.find_place(x), k) for x in (b,) for k in ("lat", "lon")])
+        self.assertAlmostEqual(d("Vigo", "Santiago de Compostela"), 72, delta=6)
+        self.assertAlmostEqual(d("Ourense", "Lugo"), 80, delta=8)
+        self.assertAlmostEqual(d("Santiago de Compostela", "A Coruña"), 55, delta=6)
+        self.assertEqual(d("Vigo", "Vigo"), 0)
+
+    def test_scan_text_finds_the_real_place_in_an_address(self):
+        self.assertEqual([p.name for p in geo.scan_text("Sala Queen, Avenida de Sanguiñeda 133, Mos")], ["Mos"])
+        self.assertEqual([p.name for p in geo.scan_text("Auditorio, Vigo y Santiago de Compostela")], ["Vigo", "Santiago de Compostela"])
+        self.assertEqual([p.name for p in geo.scan_text("Santiago de Compostela")], ["Santiago de Compostela"])   # no también «Santiago»
+
+    def test_validate_reach_rejects_bad_configs(self):
+        ok = {"anchors": [{"place": "Vigo", "km": 25}]}
+        self.assertEqual(core.validate_reach(ok)["tiers"]["followed"], 250.0)
+        for bad in ({}, {"anchors": []}, {"anchors": [{"place": "Vigo", "km": 0}]}, {"anchors": [{"place": "", "km": 5}]},
+                    {**ok, "tiers": {"raro": 1}}, {**ok, "seasons": [{"months": [13], "factor": 1}]}, {**ok, "seasons": [{"months": [1], "factor": 0}]},
+                    {**ok, "mode": "no-existe"}, {"anchors": [{"place": "Vigo", "km": 5, "modes": ["x"]}]}, {**ok, "ingest_km": -1}, "texto"):
+            with self.assertRaises(ValueError, msg=str(bad)): core.validate_reach(bad)
+        with self.assertRaises(ValueError): core.validate_follow(["ok", 5])
+        self.assertEqual(core.validate_follow(["A", {"name": "B", "aliases": ["b"]}]), [{"name": "A", "aliases": []}, {"name": "B", "aliases": ["b"]}])
+
+
+class TestReachAssessment(ReachBase):
+    def reach(self, month=12, mode=None):
+        return geo.Reach.from_profile(core.get_profile(), today=_date(2026, month, 5), mode=mode)
+
+    def a(self, R, place, tier):
+        p = geo.find_place(place); return R.assess(p.lat, p.lon, tier)
+
+    def test_winter_shrinks_the_radius_but_close_towns_still_count(self):
+        winter, summer = self.reach(12), self.reach(7)
+        self.assertAlmostEqual(winter.factor, 0.7); self.assertEqual(summer.factor, 1.0)
+        mos = self.a(winter, "Mos", "affine")
+        self.assertTrue(mos["in_reach"]); self.assertEqual(mos["anchor"], "Vigo"); self.assertLess(mos["distance_km"], 15)
+        verin_w, verin_s = self.a(winter, "Verín", "affine"), self.a(summer, "Verín", "affine")
+        self.assertFalse(verin_w["in_reach"] and verin_s["in_reach"])      # ~56 km de Ourense: fuera de 25 km en cualquier época
+        self.assertEqual(verin_w["anchor"], "Ourense")
+
+    def test_followed_artists_go_far_and_discovery_is_stricter(self):
+        R = self.reach(12)
+        self.assertTrue(self.a(R, "Ferrol", "followed")["in_reach"])                 # lejos, pero lo sigues
+        self.assertFalse(self.a(R, "Ferrol", "affine")["in_reach"])
+        self.assertLess(self.a(R, "Pontevedra", "discover")["allowed_km"], self.a(R, "Pontevedra", "affine")["allowed_km"])
+
+    def test_escapada_mode_adds_a_coruna_and_widens_everything(self):
+        normal, escapada = self.reach(7), self.reach(7, "escapada")
+        self.assertNotIn("A Coruña", [x["name"] for x in normal.active()]); self.assertIn("A Coruña", [x["name"] for x in escapada.active()])
+        self.assertFalse(self.a(normal, "Betanzos", "affine")["in_reach"])           # ~50 km de A Coruña y de Santiago
+        self.assertTrue(self.a(escapada, "A Coruña", "affine")["in_reach"])
+        self.assertEqual(escapada.mode_factor, 2.0)
+        self.assertEqual(self.reach(7, "no-existe").mode, "normal")                  # un modo desconocido no rompe nada
+
+    def test_distances_to_every_anchor_are_exported_even_if_inactive(self):
+        R = self.reach(7); p = geo.find_place("Vigo")
+        self.assertEqual(set(R.distances(p.lat, p.lon)), {"Ourense", "Vigo", "Santiago de Compostela", "Lugo", "A Coruña"})
+        self.assertEqual(R.distances(p.lat, p.lon)["Vigo"], 0.0)
+
+    def test_ingest_gate_uses_all_anchors(self):
+        R = self.reach(7)
+        for place in ("Ribadavia", "Ferrol", "Mos"): self.assertTrue(R.ingest_ok(*[getattr(geo.find_place(place), k) for k in ("lat", "lon")]), place)
+        small = geo.Reach({**core.get_profile()["reach"], "ingest_km": 30}, today=_date(2026, 7, 5))
+        self.assertFalse(small.ingest_ok(*[getattr(geo.find_place("Ribadeo"), k) for k in ("lat", "lon")]))     # ~75 km de Lugo
+        self.assertTrue(small.ingest_ok(*[getattr(geo.find_place("Ferrol"), k) for k in ("lat", "lon")]))       # Ferrol está a ~20 km de A Coruña
+
+
+class TestRelevance(ReachBase):
+    def act(self, title, municipality="Vigo", cats_=("musica",), venue="Sala Rouge", **kw):
+        return {"id": 1, "title": title, "municipality": municipality, "category_ids": list(cats_), "venue": venue, "entities": [], **kw}
+
+    def tier(self, act):
+        prof = core.get_profile()
+        return relevance.tier_for(act, prof, {}, {"rap": "Rap y hip-hop"})
+
+    def test_followed_by_title_alias_and_entity_but_not_by_description(self):
+        self.assertEqual(self.tier(self.act("Hard GZ en concierto"))[0], "followed")
+        self.assertEqual(self.tier(self.act("LNDC + Javi Bambini"))[0], "followed")                       # alias
+        self.assertEqual(self.tier(self.act("Noche de trap", entities=[{"name": "Hard GZ"}]))[0], "followed")
+        self.assertIsNone(self.tier(self.act("Noche de jazz", description="Con invitado especial Hard GZ"))[0])
+        self.assertEqual(self.tier(self.act("Hard GZ", cats_=("rap",)))[1], ["Sigues a Hard GZ"])        # el seguido gana a «afín»
+
+    def test_affine_by_category_with_a_readable_reason(self):
+        tier, why = self.tier(self.act("Noche de trap", cats_=("musica", "rap")))
+        self.assertEqual((tier, why), ("affine", ["Te interesa: Rap y hip-hop"]))
+        self.assertIsNone(self.tier(self.act("Concierto de pop"))[0])
+
+    def test_discover_learns_which_venues_host_what_you_like(self):
+        for i, (title, cats_) in enumerate((("Rap uno", ["musica", "rap"]), ("Rap dos", ["musica", "rap"]), ("Rock uno", ["musica"]), ("Pop uno", ["musica"]))):
+            core.upsert_activity({"title": f"{title} sala-afin {i}", "municipality": "Vigo", "venue": "Sala Afín Test, Vigo", "starts_at": day(200 + i), "category_ids": cats_})
+        stats = relevance.venue_history(core.get_profile())
+        self.assertEqual(stats["sala afin test"], (4, 2))                                                  # 50 % ≥ 30 % y ≥ 3 actos
+        unknown = self.act("Grupo desconocido", venue="Sala Afín Test, Vigo")
+        tier, why = relevance.tier_for(unknown, core.get_profile(), stats, {})
+        self.assertEqual(tier, "discover"); self.assertIn("2 de 4", why[0])
+        self.assertIsNone(relevance.tier_for(self.act("Otro", venue="Sala Rara"), core.get_profile(), stats, {})[0])
+        self.assertIsNone(relevance.tier_for(self.act("Teatro", cats_=("teatro",), venue="Sala Afín Test, Vigo"), core.get_profile(), stats, {})[0])  # no es música
+
+    def test_enrich_adds_distance_anchor_and_reach(self):
+        out = relevance.enrich([self.act("Hard GZ", municipality="Mos"), self.act("Rap en Ferrol", municipality="Ferrol", cats_=("rap",)),
+                                self.act("Pop en Vigo"), self.act("Hard GZ lejos", municipality="Sitio Inventado")], core.get_profile(), today=_date(2026, 12, 5))
+        mos, ferrol, pop, unknown = out
+        self.assertEqual((mos["tier"], mos["in_reach"], mos["anchor"]), ("followed", True, "Vigo")); self.assertEqual(set(mos["dist"]), {"Ourense", "Vigo", "Santiago de Compostela", "Lugo", "A Coruña"})
+        self.assertEqual((ferrol["tier"], ferrol["in_reach"]), ("affine", False))                           # afín pero a ~110 km de cualquier ancla
+        self.assertIsNone(pop["tier"])
+        self.assertEqual((unknown["tier"], unknown["in_reach"], unknown["lat"]), ("followed", True, None))   # sin coordenadas: solo si lo sigues
+        self.assertFalse(relevance.enrich([self.act("Rap", municipality="Sitio Inventado", cats_=("rap",))], core.get_profile())[0]["in_reach"])
+
+    def test_profiles_without_reach_keep_the_old_behaviour(self):
+        self.set_profile(reach=None)
+        out = relevance.enrich([self.act("Cualquiera", municipality="Ferrol")], core.get_profile())[0]
+        self.assertTrue(out["in_reach"]); self.assertIsNone(out["distance_km"])
+
+
+class TestCollectorReachMode(ReachBase):
+    SRC = {"name": "T", "type": "ics", "model": "activity", "status": "announced", "default_category": "cultura"}
+
+    def it(self, title, place="", city="", **kw):
+        return {"title": title, "text": "", "place": place, "city": city, "date": day(60), "url": "", **kw}
+
+    def go(self, *a, **kw):
+        return collector.to_activity(self.it(*a, **kw), self.SRC)
+
+    def test_nearby_towns_are_accepted_and_sala_queen_is_no_longer_lost(self):
+        ev, why = self.go("Hard GZ", "Sala Queen")                         # antes: «Sala Queen está en Mos (fuera de ámbito)»
+        self.assertIsNotNone(ev, why); self.assertEqual(ev["municipality"], "Mos")
+        ev, why = self.go("Concerto", "Museo - Ribadavia", "Ribadavia")
+        self.assertEqual(ev["municipality"], "Ribadavia")
+        ev, _ = self.go("Rap", "Sala Pelicano")                            # A Coruña: entra al ingreso aunque no sea ancla activa
+        self.assertEqual(ev["municipality"], "A Coruña")
+
+    def test_unknown_or_ambiguous_places_are_rejected_with_a_reason(self):
+        self.assertEqual(self.go("X", "Sala rara", "Villa Inventada")[1], "lugar desconocido (Villa Inventada)")
+        self.assertEqual(self.go("X", "Madrid", "Madrid")[1], "lugar desconocido (Madrid)")                 # fuera de Galicia: sin coordenadas
+        self.assertEqual(self.go("X", "Entre Vigo y Santiago de Compostela")[1], "localidad ambigua")
+
+    def test_a_followed_artist_compensates_for_distance_beyond_the_ingest_gate(self):
+        self.set_profile(reach={**core.get_profile()["reach"], "ingest_km": 30})
+        ev, why = self.go("Rap en Ribadeo", "Teatro", "Ribadeo")           # ~75 km de Lugo, más allá de los 30 km de ingreso
+        self.assertIn("queda fuera del alcance máximo", why)
+        ev, why = self.go("Hard GZ en Ribadeo", "Teatro", "Ribadeo")
+        self.assertIsNotNone(ev, why)
+
+    def test_reach_mode_requires_a_reach_section(self):
+        self.set_profile(reach=None)
+        self.assertEqual(self.go("X", "Sala", "Vigo")[1], "geographic_mode «reach» requiere profile.json › reach")
+
+    def test_local_mode_is_unchanged(self):
+        inst = json.loads((self.dir / "instance.json").read_text(encoding="utf-8")); inst["geographic_mode"] = "local"; inst["municipalities"] = ["Vigo"]
+        (self.dir / "instance.json").write_text(json.dumps(inst), encoding="utf-8")
+        self.assertIsNotNone(self.go("X", "Sala", "Vigo")[0]); self.assertIn("fuera de ámbito", self.go("X", "Sala", "Ribadavia")[1])
+
+    def test_unknown_places_are_summarised_in_the_run_log(self):
+        srcs = [{"name": "Lugares", "type": "ics", "model": "activity", "url": "https://x.example/a", "enabled": True, "default_category": "cultura"}]
+        (self.dir / "sources.json").write_text(json.dumps(srcs))
+        items = [self.it("A", "S", "Villa Inventada"), self.it("B", "S", "Villa Inventada"), self.it("C", "S", "Otra Villa")]
+        out = io.StringIO()
+        with mock.patch.object(collector, "collect", lambda s: iter(items)), contextlib.redirect_stdout(out): collector.run()
+        self.assertIn("lugares sin coordenadas", out.getvalue()); self.assertIn("Villa Inventada (2)", out.getvalue())
+
+
+class TestReachNotificationsAndExport(ReachBase):
+    def new(self, title, municipality, cats_, d=None, **kw):
+        return core.upsert_activity({"title": title, "municipality": municipality, "starts_at": d or day(130), "category_ids": list(cats_), **kw})[0]
+
+    def run_notify(self):
+        sent = []
+        with mock.patch.object(push, "_send", lambda p: sent.append(p) or (1, 0)), mock.patch.object(push, "available", lambda: True), contextlib.redirect_stdout(io.StringIO()):
+            push.notify_activities()
+        return sent
+
+    def test_alerts_follow_tier_and_reach_and_carry_distance_and_reason(self):
+        with core.connect() as db: db.execute("UPDATE activities SET notified_at='x'")           # lo anterior ya está avisado
+        self.new("Hard GZ Mos Aviso", "Mos", ["musica"]); self.new("Rap Verín Aviso", "Verín", ["musica", "rap"])
+        self.new("Rap Vigo Aviso", "Vigo", ["musica", "rap"]); self.new("Hard GZ Ferrol Aviso", "Ferrol", ["musica"]); self.new("Pop Vigo Aviso", "Vigo", ["musica"])
+        sent = self.run_notify()
+        text = " | ".join(p["title"] + " " + p["body"] for p in sent)
+        self.assertIn("Hard GZ Mos Aviso", text); self.assertIn("Rap Vigo Aviso", text); self.assertIn("Hard GZ Ferrol Aviso", text)   # sigues / afín cercano / sigues lejos
+        self.assertNotIn("Rap Verín Aviso", text)                                                  # afín pero a ~56 km: fuera de alcance
+        self.assertNotIn("Pop Vigo Aviso", text)                                                   # ni afín ni seguido
+        self.assertRegex(text, r"Vigo · \d{4}-\d{2}-\d{2} · \d+ km · Sigues a|Mos · \d{4}-\d{2}-\d{2} · \d+ km · Sigues a Hard GZ")
+        self.assertEqual(self.run_notify(), [])                                                    # no repite
+
+    def test_discover_tier_is_silent_unless_you_ask_for_it(self):
+        self.assertEqual(core.get_profile()["notify_tiers"], ["followed", "affine"])
+        self.set_profile(notify_tiers=[])
+        with contextlib.redirect_stdout(io.StringIO()) as out: push.notify_activities()
+        self.assertIn("notify_tiers vacío", out.getvalue())
+
+    def test_export_has_reach_fields_hides_other_tiers_and_publishes_the_profile(self):
+        self.new("Hard GZ Export", "Mos", ["musica"]); self.new("Pop Export", "Vigo", ["musica"]); self.new("Rap Export", "Vigo", ["musica", "rap"])
+        out = TMP / f"site-reach-{id(self)}"
+        with contextlib.redirect_stdout(io.StringIO()): publish_static.build(str(out))
+        data = json.loads((out / "activities.json").read_text(encoding="utf-8"))
+        titles = {a["title"]: a for a in data["activities"]}
+        self.assertNotIn("Pop Export", titles)                                                      # show_others=false: sin nivel de interés no se publica
+        hard = titles["Hard GZ Export"]
+        self.assertEqual((hard["tier"], hard["highlight"], hard["why"]), ("followed", True, ["Sigues a Hard GZ"]))
+        self.assertEqual(set(hard["dist"]), {"Ourense", "Vigo", "Santiago de Compostela", "Lugo", "A Coruña"}); self.assertLess(hard["dist"]["Vigo"], 15)
+        self.assertTrue(all(k not in hard for k in ("fingerprint", "created_at")))
+        prof = json.loads((out / "profile.json").read_text(encoding="utf-8"))
+        self.assertEqual(prof["follow"], ["Hard GZ", "Los Niños del Caminito"])
+        self.assertEqual([a["name"] for a in prof["reach"]["anchors"]], ["Ourense", "Vigo", "Santiago de Compostela", "Lugo", "A Coruña"])
+        self.assertIn("escapada", prof["reach"]["modes"]); self.assertIn(prof["reach"]["factor_now"], (0.7, 1.0))
+        feed = (out / "feed.xml").read_text(encoding="utf-8")
+        self.assertIn("Hard GZ Export", feed); self.assertNotIn("Pop Export", feed)
+
+    def test_export_without_reach_is_unchanged(self):
+        self.set_profile(reach=None)
+        self.new("Sin alcance Export", "Vigo", ["cultura"])
+        out = TMP / f"site-noreach-{id(self)}"
+        with contextlib.redirect_stdout(io.StringIO()): publish_static.build(str(out))
+        prof = json.loads((out / "profile.json").read_text(encoding="utf-8")); self.assertIsNone(prof["reach"])
+        self.assertIn("Sin alcance Export", [a["title"] for a in json.loads((out / "activities.json").read_text(encoding="utf-8"))["activities"]])
+
+
+class TestConfigureReach(Base):
+    def setUp(self):
+        super().setUp()
+        self.conf = reach_dir(); self.p = mock.patch.object(core, "CONFIG_DIR", self.conf); self.p.start()
+
+    def tearDown(self): self.p.stop()
+
+    def run_cfg(self, *argv):
+        with contextlib.redirect_stdout(io.StringIO()) as out: configure.main(list(argv))
+        return out.getvalue()
+
+    def test_anchors_and_follow_are_written_and_validated(self):
+        out = self.run_cfg("--anchors", "Lugo:30,Ourense:20", "--follow", "Artista Uno,Artista Dos")
+        prof = core.get_profile()
+        self.assertEqual([(a["place"], a["km"]) for a in prof["reach"]["anchors"]], [("Lugo", 30.0), ("Ourense", 20.0)])
+        self.assertEqual([f["name"] for f in prof["follow"]], ["Artista Uno", "Artista Dos"])
+        self.assertEqual(prof["reach"]["modes"]["escapada"], 2.0)          # lo demás del alcance se conserva
+        self.assertEqual(core.get_instance_config()["geographic_mode"], "reach"); self.assertNotIn("AVISO", out)
+
+    def test_unknown_anchor_place_is_warned_not_silently_accepted(self):
+        self.assertIn("Villa Inventada", self.run_cfg("--anchors", "Villa Inventada:20"))
+
+    def test_bad_anchor_syntax_fails_and_no_reach_goes_back(self):
+        for bad in ("Vigo", "Vigo:abc", "Vigo:0", ":25", " , "):
+            with self.assertRaises(SystemExit, msg=bad): self.run_cfg("--anchors", bad)
+        with self.assertRaises(SystemExit): self.run_cfg("--anchors", "Vigo:20", "--no-reach")
+        self.run_cfg("--no-reach")
+        self.assertIsNone(core.get_profile()["reach"]); self.assertEqual(core.get_instance_config()["geographic_mode"], "local")
+
+
+class TestLiveReachConfig(Base):
+    def test_anchors_of_the_real_profile_exist_in_the_gazetteer(self):
+        with mock.patch.object(core, "CONFIG_DIR", ROOT):
+            prof = core.get_profile()
+            if not prof["reach"]: self.skipTest("el perfil real no usa alcance por distancia")
+            missing = [a["place"] for a in prof["reach"]["anchors"] if geo.find_place(a["place"]) is None]
+        self.assertEqual(missing, [], f"anclas sin coordenadas en places.csv: {missing}")

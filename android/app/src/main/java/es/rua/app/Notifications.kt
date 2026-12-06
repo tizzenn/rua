@@ -51,16 +51,18 @@ class RuaSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val base = prefs.getString("server_url", "")?.takeIf { it.isNotBlank() } ?: return Result.failure()
         return try {
             val activities = RuaApi.activities(base)
-            val ids = activities.map { it.id.ifBlank { "${it.title}|${it.municipality}|${it.startsAt}" } }.toSet()
+            val ids = activities.map { Activities.key(it) }.toSet()
             val previous = prefs.getStringSet("known_activity_ids", emptySet()).orEmpty()
             if (!prefs.getBoolean("baseline_initialized", false)) {
                 prefs.edit().putStringSet("known_activity_ids", ids).putBoolean("baseline_initialized", true).apply()
                 return Result.success()
             }
-            val newOnes = activities.filter { activity ->
-                val id = activity.id.ifBlank { "${activity.title}|${activity.municipality}|${activity.startsAt}" }
-                id !in previous
-            }
+            // Solo lo nuevo que encaja con los intereses de esta persona (sin intereses: todo lo nuevo).
+            val interests = Interests(
+                prefs.getStringSet("interest_categories", emptySet()).orEmpty().toSet(),
+                prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().toSet()
+            )
+            val newOnes = Activities.notifiable(activities, previous, interests)
             if (newOnes.isNotEmpty() && RuaNotifications.hasPermission(applicationContext)) {
                 RuaNotifications.channel(applicationContext)
                 val manager = applicationContext.getSystemService(NotificationManager::class.java)
@@ -74,7 +76,9 @@ class RuaSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 manager.notify(1001, notification)
             }
             // Persistimos IDs aunque Android haya revocado el permiso: no se repite una novedad antigua.
-            prefs.edit().putStringSet("known_activity_ids", (previous + ids).toSet()).apply()
+            val merged = (previous + ids).toSet()
+            // Tope de 3000 para que el fichero de preferencias no crezca sin límite: si se supera, solo se conserva lo vigente.
+            prefs.edit().putStringSet("known_activity_ids", if (merged.size > 3000) ids else merged).apply()
             Result.success()
         } catch (_: Exception) { Result.retry() }
     }

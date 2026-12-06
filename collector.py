@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Recolector Rúa: ICS, RSS/Atom y JSON; detección por catálogo y géneros explícitos."""
 import json, re, sys, time, urllib.error, urllib.request, urllib.parse, urllib.robotparser, xml.etree.ElementTree as ET
-from datetime import date, datetime
+from collections import Counter
+from datetime import date, datetime, timedelta
 from html import unescape
 from email.utils import parsedate_to_datetime
 import core
@@ -156,6 +157,16 @@ def ics_municipality(loc):
     return last if 2 <= len(last) <= 60 and not re.search(r"\d", last) else ""
 
 
+def ics_end(raw_end, raw_start):
+    """Último día de una actividad de varios días (exposiciones, cursos). En iCalendar el DTEND de un evento de día
+    completo es EXCLUSIVO (apunta al día siguiente). Devuelve "" si empieza y acaba el mismo día."""
+    end, start = parse_date(raw_end or ""), parse_date(raw_start or "")
+    if not end or not start: return ""
+    if len((raw_end or "").strip()) == 8:
+        end = (date.fromisoformat(end) - timedelta(days=1)).isoformat()
+    return end if end > start else ""
+
+
 def read_ics(raw):
     text = raw.decode("utf-8", "replace").replace("\r\n", "\n").replace("\r", "\n")
     text = re.sub(r"\n[ \t]", "", text)
@@ -167,7 +178,7 @@ def read_ics(raw):
         yield {"title": f.get("SUMMARY", ""), "text": f.get("DESCRIPTION", ""),
                "place": f.get("LOCATION", ""), "city": ics_municipality(f.get("LOCATION", "")),
                "event_status": "cancelled" if core.norm(f.get("STATUS", "")) == "cancelled" else "",
-               "date": parse_date(f.get("DTSTART", "")),
+               "date": parse_date(f.get("DTSTART", "")), "ends_at": ics_end(f.get("DTEND", ""), f.get("DTSTART", "")),
                "url": f.get("URL", ""), "announced_at": parse_datetime(f.get("X-ANNOUNCEMENT-DATE", "")),
                "presale_at": parse_datetime(f.get("X-PRE-SALE", "")), "ticket_url": f.get("X-TICKETS", "")}
 
@@ -219,7 +230,7 @@ def _jsonld_nodes(value):
     elif isinstance(value, dict):
         types = value.get("@type", [])
         if isinstance(types, str): types = [types]
-        if any(str(t).lower() in ("event", "musicevent", "festival") for t in types):
+        if any(str(t).lower().endswith("event") or str(t).lower() == "festival" for t in types):   # Event y todos sus subtipos
             yield value
         for key, child in value.items():
             if key not in ("@context",): yield from _jsonld_nodes(child)
@@ -230,6 +241,11 @@ def _jsonld_name(value):
     if isinstance(value, dict): return strip_tags(value.get("name", ""))
     if isinstance(value, list): return " & ".join(filter(None, (_jsonld_name(x) for x in value)))
     return ""
+
+
+# Tipo schema.org -> categoría: una ficha MusicEvent ya es de música aunque la web sea generalista (entradas, agendas…).
+SCHEMA_CATEGORY = {"musicevent": "musica", "theaterevent": "teatro", "danceevent": "teatro", "exhibitionevent": "exposiciones",
+                   "screeningevent": "cine", "sportsevent": "deporte", "educationevent": "charlas", "literaryevent": "charlas"}
 
 
 def read_jsonld(raw):
@@ -280,7 +296,10 @@ def read_jsonld(raw):
             genres = " ".join(_jsonld_name(x) for x in (event.get("genre") if isinstance(event.get("genre"), list) else [event.get("genre")]) if x)
             keywords = event.get("keywords", "")
             tags = strip_tags(" ".join(filter(None, (genres, keywords if isinstance(keywords, str) else " ".join(map(str, keywords))))))
-            yield {"title": title, "event_status": event_status,
+            types = event.get("@type", [])
+            hints = sorted({SCHEMA_CATEGORY[t.lower()] for t in ([types] if isinstance(types, str) else types if isinstance(types, list) else [])
+                            if isinstance(t, str) and t.lower() in SCHEMA_CATEGORY})
+            yield {"title": title, "event_status": event_status, "category_hints": hints,
                    "entities": [{"name": n[:200], "entity_type": "artist", "role": "performer"} for n in performer_names[:20]], "text": strip_tags(" ".join(filter(None, (event.get("description", ""), tags)))),
                    "place": place, "date": parse_date(str(event.get("startDate", ""))),
                    "starts_at": parse_start_datetime(str(event.get("startDate", ""))),
@@ -496,8 +515,43 @@ def canonical_municipality(value):
     return allowed.get(aliases.get(v, v), value.strip()), True
 
 
+def _followed(item):
+    import relevance
+    return bool(relevance.followed_in({"title": item.get("title", ""), "entities": item.get("entities")}, core.get_profile()["follow"]))
+
+
+def resolve_municipality_reach(item, src):
+    """Modo «reach»: no hay lista de municipios; se acepta lo que cae dentro del alcance máximo (anclas de profile.json › reach).
+    Orden: local conocido > campo de municipio de la fuente > texto del lugar > municipio de la fuente."""
+    import geo
+    reach = geo.Reach.from_profile(core.get_profile())
+    if reach is None:
+        return None, "geographic_mode «reach» requiere profile.json › reach"
+    place_text = strip_tags(item.get("place", ""))
+    vm, _ = venue_municipality(place_text)
+    if vm:
+        label = vm; place = geo.find_place(vm)
+    elif (item.get("city") or "").strip():
+        label = item["city"].strip(); place = geo.find_place(label)
+    else:
+        found = geo.scan_text(place_text)
+        if len(found) > 1: return None, "localidad ambigua"
+        place = found[0] if found else geo.find_place(src.get("municipality") or src.get("city") or "")
+        label = place.name if place else place_text[:40]
+    if place is None:
+        return None, f"lugar desconocido ({label or 'sin dato'})"
+    if reach.ingest_ok(place.lat, place.lon):
+        return place.name, None
+    far = min(geo.haversine_km(place.lat, place.lon, a["lat"], a["lon"]) for a in reach.anchors)
+    if _followed(item) and far <= reach.cfg["tiers"]["followed"]:
+        return place.name, None             # un artista que sigues compensa la distancia
+    return None, f"{place.name} queda fuera del alcance máximo ({far:.0f} km)"
+
+
 def resolve_municipality(item, src):
     """(municipio, motivo_de_descarte). Orden: local conocido > campo de municipio de la fuente > texto > fuente."""
+    if core.get_instance_config()["geographic_mode"] == "reach":
+        return resolve_municipality_reach(item, src)
     place_text = strip_tags(item.get("place", ""))
     vm, vname = venue_municipality(place_text)
     if vm:
@@ -536,13 +590,18 @@ def valid_category_ids():
     except (OSError, ValueError, KeyError): return set()
 
 
+def _distinctive(name):
+    n = core.norm(name)
+    return " " in n or len(n) >= 8
+
+
 def item_categories(item, src):
     """(categorías, entidades). Orden: categorías de la fuente + reglas del perfil + intereses del perfil.
     Un interés (p. ej. «rap») se aplica por palabra clave/artista; si define requires_category, las menciones
     solo en la descripción exigen que la actividad ya sea de esa categoría (evita un «rap» perdido en un taller)."""
     profile = core.get_profile()
     title, text = strip_tags(item.get("title", "")), strip_tags(item.get("text", ""))
-    cats = list(src.get("category_ids") or ([src["category_id"]] if src.get("category_id") else []))
+    cats = list(src.get("category_ids") or ([src["category_id"]] if src.get("category_id") else [])) + list(item.get("category_hints") or [])
     inferred = False
     for cid, words in profile["category_rules"].items():
         if _kw_match(words, title) or (not cats and _kw_match(words, text[:300])):
@@ -551,10 +610,12 @@ def item_categories(item, src):
     for cid, cfg in profile["interests"].items():
         in_title = _kw_match(cfg.get("keywords", []), title)
         artists = artist_matches(title, cfg["artists_file"]) if cfg.get("artists_file") else []
-        title_artist = bool(artists)
+        required = cfg.get("requires_category")
+        # Un nombre corto de una sola palabra («Ánima», «Arce», «Aid») también es una palabra corriente: en el título
+        # solo cuenta si la actividad ya es de la categoría requerida (p. ej. música).
+        title_artist = any(_distinctive(a["name"]) or not required or required in cats for a in artists)
         if not artists and cfg.get("artists_file"): artists = artist_matches(text, cfg["artists_file"])
         in_text = _kw_match(cfg.get("keywords", []), text) or bool(artists)
-        required = cfg.get("requires_category")
         if in_title or title_artist or (in_text and (not required or required in cats)):
             cats.append(cid); inferred = True
             known = {core.norm(e.get("name", "")) for e in entities if isinstance(e, dict)}
@@ -573,8 +634,8 @@ def to_activity(item, src):
     starts_at = item.get("starts_at") or parse_start_datetime(item.get("date", ""))
     if not title or not starts_at:
         return None, "sin título o fecha"
-    if starts_at[:10] < date.today().isoformat():
-        return None, "pasado"
+    if (item.get("ends_at") or starts_at)[:10] < date.today().isoformat():
+        return None, "pasado"          # una exposición que empezó hace días pero sigue abierta NO es pasado
     municipality, why = resolve_municipality(item, src)
     if not municipality:
         return None, why
@@ -654,9 +715,17 @@ def run(dry=False):
                 core.record_source_run(src["name"], src.get("type", ""), "error", error=message, started_at=started)
             continue
         new = upd = skip = 0
+        rejected = Counter()
+        unknown_places = Counter()
         for item in items:
             generic = src.get("model") == "activity"
-            ev, why = (to_activity(item, src) if generic else to_event(item, src))
+            try:
+                ev, why = (to_activity(item, src) if generic else to_event(item, src))
+            except Exception as exc:      # un elemento defectuoso no debe tumbar toda la ejecución
+                ev, why = None, f"error interno ({type(exc).__name__})"
+                rejected[why] += 1
+            if why and why.startswith("lugar desconocido"):
+                unknown_places[why[len("lugar desconocido "):].strip("()")] += 1
             if not ev:
                 skip += 1
                 if dry: print("  · DESCARTADO:", why, "|", (item.get("title") or "")[:60])
@@ -669,12 +738,17 @@ def run(dry=False):
                 continue
             try:
                 _, created = (core.upsert_activity(ev) if generic else core.upsert_event(ev))
-            except ValueError:
-                skip += 1
+            except ValueError as exc:
+                skip += 1; rejected[f"rechazada al guardar: {exc}"[:90]] += 1
                 continue
             new += int(created); upd += int(not created)
         total_new += new
         print(f"[{src['name']}] {len(items)} leídos · {new} nuevos · {upd} ya conocidos · {skip} descartados")
+        if unknown_places:
+            top = ", ".join(f"{p} ({n})" for p, n in unknown_places.most_common(5))
+            print(f"    ? lugares sin coordenadas (añádelos a places_overrides.csv si te interesan): {top}")
+        for reason, n in rejected.most_common(3):
+            print(f"    ! {n} × {reason}")      # fallos que no son un simple descarte por ámbito: conviene mirarlos
         if not dry:
             core.record_source_run(src["name"], src.get("type", ""), "ok", len(items), new, upd, skip, started_at=started)
     return total_new

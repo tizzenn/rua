@@ -1,0 +1,129 @@
+{
+  "description": "Carreras populares, trail y ciclismo.",
+  "name": "Running y ciclismo",
+  "example": false,
+  "highlight": [
+    "running-trail",
+    "ciclismo"
+  ],
+  "notify": [
+    "running-trail",
+    "ciclismo"
+  ],
+  "show_others": true,
+  "interests": {
+    "running-trail": {
+      "keywords": [
+        "carreira",
+        "carrera",
+        "trail",
+        "maratón",
+        "maraton",
+        "10k",
+        "media maratón",
+        "cross"
+      ]
+    },
+    "ciclismo": {
+      "keywords": [
+        "ciclismo",
+        "bicicleta",
+        "btt",
+        "cicloturista"
+      ]
+    }
+  },
+  "category_rules": {
+    "musica": [
+      "concierto",
+      "concerto",
+      "recital",
+      "música",
+      "musica"
+    ],
+    "clasica-jazz": [
+      "jazz",
+      "sinfónica",
+      "sinfonica",
+      "orquestra",
+      "orquesta",
+      "coral"
+    ],
+    "rock": [
+      "rock",
+      "metal",
+      "punk"
+    ],
+    "electronica": [
+      "electrónica",
+      "electronica",
+      "dj set",
+      "techno"
+    ],
+    "teatro": [
+      "teatro",
+      "danza",
+      "contacontos",
+      "contacuentos",
+      "monólogo",
+      "monologo",
+      "títeres",
+      "titeres"
+    ],
+    "cine": [
+      "cine",
+      "filme",
+      "película",
+      "pelicula",
+      "documental",
+      "curtametraxe"
+    ],
+    "exposiciones": [
+      "exposición",
+      "exposicion",
+      "mostra",
+      "inauguración",
+      "inauguracion"
+    ],
+    "talleres": [
+      "taller",
+      "obradoiro",
+      "curso"
+    ],
+    "charlas": [
+      "charla",
+      "conferencia",
+      "xornada",
+      "xornadas",
+      "congreso",
+      "presentación do libro",
+      "presentacion del libro"
+    ],
+    "rutas": [
+      "ruta",
+      "sendeirismo",
+      "paseo guiado"
+    ],
+    "running-trail": [
+      "carreira",
+      "carrera popular",
+      "trail",
+      "maratón",
+      "maraton"
+    ],
+    "ciclismo": [
+      "ciclismo",
+      "bicicleta",
+      "btt"
+    ],
+    "fiestas-ferias": [
+      "festa",
+      "feira",
+      "romaría",
+      "romeria",
+      "magosto",
+      "entroido",
+      "carnaval"
+    ]
+  }
+}

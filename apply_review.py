@@ -2,7 +2,7 @@
 """Aplica review.json (editable desde la web de GitHub) a la base de datos. Sin servidor ni curl.
 Formato:  {"reject": [{"title": "Nombre", "date": "2026-12-04"}], "confirm": [{"title": "Otro"}]}
 `date` es opcional (YYYY-MM-DD); sin ella afecta a todas las fechas futuras con ese título."""
-import json, sys
+import json
 import core
 
 
