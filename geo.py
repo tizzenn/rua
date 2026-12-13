@@ -46,14 +46,15 @@ def load_places():
     if _CACHE.get("stamp") == stamp: return _CACHE["value"]
     by_key, dup = {}, set()
     if path.exists():
-        for r in csv.DictReader(open(path, encoding="utf-8")):
-            try:
-                p = Place(r["nombre"], float(r["lat"]), float(r["lon"]), r.get("provincia", ""), r.get("fuente", ""), float(r.get("precision_km") or 0))
-            except (KeyError, ValueError):
-                continue
-            for k in {norm_place(p.name), strip_article(norm_place(p.name))}:
-                if k in by_key and by_key[k].name != p.name: dup.add(k)
-                by_key.setdefault(k, p)
+        with open(path, encoding="utf-8", newline="") as fh:
+            for r in csv.DictReader(fh):
+                try:
+                    p = Place(r["nombre"], float(r["lat"]), float(r["lon"]), r.get("provincia", ""), r.get("fuente", ""), float(r.get("precision_km") or 0))
+                except (KeyError, ValueError):
+                    continue
+                for k in {norm_place(p.name), strip_article(norm_place(p.name))}:
+                    if k in by_key and by_key[k].name != p.name: dup.add(k)
+                    by_key.setdefault(k, p)
     for k in dup: by_key.pop(k, None)            # nombre repetido en varias provincias: ambiguo, mejor no adivinar
     keys = sorted((k for k in by_key if len(k) >= 3), key=len, reverse=True)
     rx = re.compile(r"(?<![\w])(" + "|".join(re.escape(k) for k in keys) + r")(?![\w])") if keys else None

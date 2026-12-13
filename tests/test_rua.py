@@ -540,6 +540,25 @@ class TestLiveConfigIsValid(Base):
             self.assertTrue(used <= valid, f"{path.name}: {sorted(used - valid)}")
 
 
+class TestNoTimeBombs(unittest.TestCase):
+    """Un test con una fecha fija «de futuro» se vuelve rojo el día que esa fecha pasa y, si el despliegue depende de las pruebas,
+    bloquea la publicación (pasó con una ficha del 5-12-2026). Las fechas de las pruebas deben ser relativas a hoy."""
+
+    ALLOWED = ("validFrom", "_date(", "2026-10-05", "Caso real:", "Nadal Bus Vigo 2026/2027")     # datos de entrada que no se comparan con hoy
+
+    def test_no_absolute_future_dates_in_tests(self):
+        offenders = []
+        for n, line in enumerate((ROOT / "tests" / "test_rua.py").read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(r"\b20(2[6-9]|30)-\d\d-\d\d\b", line) and not any(a in line for a in self.ALLOWED) and "TestNoTimeBombs" not in line:
+                offenders.append(f"{n}: {line.strip()[:100]}")
+        self.assertEqual(offenders, [], "fechas absolutas que caducarán; usa day(n):\n" + "\n".join(offenders))
+
+    def test_scheduled_runs_are_not_gated_by_the_test_suite(self):
+        wf = (ROOT / ".github" / "workflows" / "rua-agenda.yml").read_text(encoding="utf-8")
+        step = wf[wf.index("- name: Pruebas"):wf.index("- name: Recolectar")]
+        self.assertIn("if: github.event_name == 'push'", step)
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -805,7 +824,7 @@ exit 0
 
 class TestLndcCoverage(Base):
     """Caso real: «Los Niños del Caminito» (Vigo, MasterClub, 5-12-2026) no salía porque ninguna fuente activa lo listaba."""
-    PAGE = lambda self, typ, name, desc="": f"""<script type="application/ld+json">{{"@type":"{typ}","name":"{name}","startDate":"2026-12-05T20:30:00+01:00",
+    PAGE = lambda self, typ, name, desc="": f"""<script type="application/ld+json">{{"@type":"{typ}","name":"{name}","startDate":"{day(60)}T20:30:00+01:00",
        "description":"{desc}","location":{{"name":"Sala MasterClub","address":{{"addressLocality":"Vigo"}}}},"url":"https://t.example/e"}}</script>""".encode()
     GENERIC = {"name": "Entradas", "type": "jsonld", "model": "activity", "status": "unverified"}    # sin categoría base: web generalista
 

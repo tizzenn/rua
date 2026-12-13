@@ -59,7 +59,8 @@ jobs:
             echo "La release existe pero aún no contiene la base de datos."
           fi
 
-      - name: Pruebas
+      - name: Pruebas (solo al cambiar el código; la recogida programada de datos no se bloquea)
+        if: github.event_name == 'push'
         run: python -m unittest discover -s tests
 
       - name: Recolectar

@@ -56,8 +56,9 @@ def build(provinces, overrides_path):
             pts.setdefault(p["community_code"], []).append((float(p["latitude"]), float(p["longitude"])))
     overrides = {}
     if overrides_path and Path(overrides_path).exists():
-        for r in csv.DictReader(open(overrides_path, encoding="utf-8")):
-            if r["ine"] and r.get("lat"): overrides[r["ine"]] = r
+        with open(overrides_path, encoding="utf-8", newline="") as fh:
+            for r in csv.DictReader(fh):
+                if r["ine"] and r.get("lat"): overrides[r["ine"]] = r
     rows, stats = [], {"manual": 0, "geonames": 0, "postal": 0, "sin datos": 0}
     for code, name in sorted(ine.items()):
         prov, key = PROVINCES.get(code[:2], code[:2]), strip_article(name)
