@@ -35,6 +35,13 @@ jobs:
       - name: Instalar componentes Android
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
+
+## Tryfix de chatgpt
+      - name: Comprobar repositorios Maven
+        run: |
+          curl -fIL --retry 3 https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom
+          curl -fIL --retry 3 https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom
+##
       - name: "Pruebas unitarias (informativo: no bloquea el APK)"
         continue-on-error: true
         run: gradle -p android testDebugUnitTest
