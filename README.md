@@ -218,24 +218,23 @@ python server.py import eventos-ejemplo.json
 
 El cliente Android nativo está en `android/`. Reutiliza `GET /api/activities`, no requiere cambiar el backend y no incorpora Firebase ni servicios propietarios. Incluye filtros, búsqueda y avisos locales mediante WorkManager cada seis horas aproximadamente. La primera sincronización de avisos crea una línea base silenciosa. Requiere servidor HTTPS. Instrucciones y limitaciones en `android/README.md`.
 
-## Perfil de intereses (`profile.json`)
-Rúa es una agenda general. Lo que cada persona o instancia quiere ver destacado o recibir por aviso se define en
-**`profile.json`**, sin tocar código. El que se incluye (**rap en Galicia**) es solo un ejemplo, como un lorem ipsum:
-edítalo, sustitúyelo o bórralo (sin él la agenda es neutra: sin destacados ni avisos).
+## Perfil privado de la instancia
 
-| Campo | Qué hace |
-|---|---|
-| `highlight` | ids de `categories.json` que salen destacadas (`highlight: true` en `/api/activities`) |
-| `notify` | categorías que generan aviso push. Vacío = sin avisos de actividades |
-| `show_others` | `false` oculta lo que no sea destacado (lo aplica el cliente) |
-| `interests` | por categoría: `keywords`, `artists_file` (catálogo como `artists.json`) y `requires_category` |
-| `category_rules` | palabras clave en el título que asignan categorías a fuentes generalistas (ICS, RSS…) |
+Las preferencias del motor (artistas seguidos, temas, municipios de referencia, radios, temporadas y modos de viaje)
+se guardan en `RUA_CONFIG_DIR/profile.json`, fuera del árbol del código. La configuración geográfica de la instancia
+se guarda junto a ella en `instance.json`. En una instalación nueva, Rúa empieza con un perfil neutral y sin lugares
+o artistas preseleccionados.
 
-`requires_category` evita falsos positivos: una mención de «rap» solo en la descripción cuenta si la actividad ya es
-de esa categoría (p. ej. `musica`); en el título cuenta siempre. Lo que no encaja en ninguna regla cae en
-`default_category` de la fuente (`otros` por defecto). `GET /api/profile` expone `name/highlight/notify/show_others`.
+- `presets/*.json` son plantillas genéricas opcionales; no representan los gustos de quien mantiene el proyecto.
+- `artists.json` es un catálogo público de entidades y alias para reconocer eventos; no es una lista de favoritos.
+- La API pública y el sitio estático no publican artistas seguidos, anclas personales, radios, niveles de afinidad ni
+  indicadores derivados del perfil.
+- El cliente Android no descarga perfiles de la agenda. Sus preferencias se guardan en el almacenamiento privado del
+  dispositivo y se trasladan mediante la copia JSON manual de Ajustes.
 
-**Ejemplo para otro uso** (carreras populares): `"highlight": ["running-trail"], "interests": {"running-trail": {"keywords": ["carreira", "trail"]}}`.
+Para una ejecución local, configura `RUA_CONFIG_DIR` (por defecto `instance-config/`, ignorado por Git) y ejecuta
+`python configure.py`. En GitHub Actions se pueden guardar los JSON privados como secretos del repositorio:
+`RUA_INSTANCE_JSON` y `RUA_PROFILE_JSON`. Si no se definen, la publicación será una agenda general sin perfil.
 
 ## Ámbito geográfico (municipio)
 Orden de decisión para cada actividad: 1) **`venues.json`** (municipio real del local; p. ej. *Sala Queen* está en **Mos**,
@@ -323,7 +322,7 @@ Un `review.json` mal escrito se ignora con un aviso en el registro y no rompe el
 - Las horas del cron son UTC y GitHub puede retrasar las ejecuciones programadas unos minutos.
 
 ## Cambiar de lugar o de público (el ejemplo no ata a nada)
-Lo de «Ourense, Vigo, Santiago y rap» es **solo un ejemplo de demostración**, como un lorem ipsum. Nada de eso está en el
+Los lugares de una instancia se guardan en configuración privada, no en el
 código: se reparte en tres capas, todas editables.
 
 | Capa | Fichero | Qué decide |
@@ -337,7 +336,7 @@ de partida: en la web (*Mis intereses*, se guarda en el navegador) y en la app A
 
 ```bash
 python configure.py --list                              # perfiles: rap (ejemplo), running, cultura, neutral
-python configure.py --name "Agenda de Lugo" --municipalities "Lugo,Ribadeo" --provinces "Lugo" --profile running --clear-sources
+python configure.py --name "Agenda de ejemplo" --municipalities "Municipio A,Municipio B" --profile neutral --clear-sources
 python configure.py --everywhere --profile neutral      # sin límite geográfico y sin intereses fijos
 python configure.py --profile rap                       # vuelve al perfil de ejemplo
 ```
@@ -357,7 +356,7 @@ Rúa separa tres preguntas que antes iban mezcladas:
 |---|---|---|
 | **¿Qué recojo?** Todo Galicia, sin filtrar por ciudad | `sources.json` + `reach.ingest_km` | un concierto en Mos, Ribadavia o A Coruña entra |
 | **¿Qué me interesa?** Tres niveles | `profile.json` (`follow`, `highlight`/`interests`, `discover`) | Sigues · Para ti · Por descubrir |
-| **¿Hasta dónde voy?** | `profile.json › reach` | 25 km alrededor de Ourense, Vigo, Santiago y Lugo; ×0,7 en invierno; modo «escapada» ×2 con A Coruña |
+| **¿Hasta dónde voy?** | `profile.json › reach` | radios configurables alrededor de los centros privados; temporadas y modos opcionales |
 
 **Niveles de interés** (de más a menos), cada uno con su radio:
 - **Sigues** (`follow`): artistas por nombre o alias (`LNDC`). Se aceptan lejos (`reach.tiers.followed`, 250 km) y siempre avisan.
