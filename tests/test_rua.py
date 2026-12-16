@@ -969,11 +969,11 @@ class TestRelevance(ReachBase):
         return relevance.tier_for(act, prof, {}, {"rap": "Rap y hip-hop"})
 
     def test_followed_by_title_alias_and_entity_but_not_by_description(self):
-        self.assertEqual(self.tier(self.act("Hard GZ en concierto"))[0], "followed")
-        self.assertEqual(self.tier(self.act("LNDC + Javi Bambini"))[0], "followed")                       # alias
-        self.assertEqual(self.tier(self.act("Noche de trap", entities=[{"name": "Hard GZ"}]))[0], "followed")
-        self.assertIsNone(self.tier(self.act("Noche de jazz", description="Con invitado especial Hard GZ"))[0])
-        self.assertEqual(self.tier(self.act("Hard GZ", cats_=("rap",)))[1], ["Sigues a Hard GZ"])        # el seguido gana a «afín»
+        self.assertEqual(self.tier(self.act("Artista Seguido en concierto"))[0], "followed")
+        self.assertEqual(self.tier(self.act("GA + Invitado"))[0], "followed")                       # alias
+        self.assertEqual(self.tier(self.act("Noche de trap", entities=[{"name": "Artista Seguido"}]))[0], "followed")
+        self.assertIsNone(self.tier(self.act("Noche de jazz", description="Con invitado especial Artista Seguido"))[0])
+        self.assertEqual(self.tier(self.act("Artista Seguido", cats_=("rap",)))[1], ["Sigues a Artista Seguido"])        # el seguido gana a «afín»
 
     def test_affine_by_category_with_a_readable_reason(self):
         tier, why = self.tier(self.act("Noche de trap", cats_=("musica", "rap")))
@@ -992,8 +992,8 @@ class TestRelevance(ReachBase):
         self.assertIsNone(relevance.tier_for(self.act("Teatro", cats_=("teatro",), venue="Sala Afín Test, Vigo"), core.get_profile(), stats, {})[0])  # no es música
 
     def test_enrich_adds_distance_anchor_and_reach(self):
-        out = relevance.enrich([self.act("Hard GZ", municipality="Mos"), self.act("Rap en Ferrol", municipality="Ferrol", cats_=("rap",)),
-                                self.act("Pop en Vigo"), self.act("Hard GZ lejos", municipality="Sitio Inventado")], core.get_profile(), today=_date(2026, 12, 5))
+        out = relevance.enrich([self.act("Artista Seguido", municipality="Mos"), self.act("Rap en Ferrol", municipality="Ferrol", cats_=("rap",)),
+                                self.act("Pop en Vigo"), self.act("Artista Seguido lejos", municipality="Sitio Inventado")], core.get_profile(), today=_date(2026, 12, 5))
         mos, ferrol, pop, unknown = out
         self.assertEqual((mos["tier"], mos["in_reach"], mos["anchor"]), ("followed", True, "Vigo")); self.assertEqual(set(mos["dist"]), {"Ourense", "Vigo", "Santiago de Compostela", "Lugo", "A Coruña"})
         self.assertEqual((ferrol["tier"], ferrol["in_reach"]), ("affine", False))                           # afín pero a ~110 km de cualquier ancla
@@ -1033,7 +1033,7 @@ class TestCollectorReachMode(ReachBase):
         self.set_profile(reach={**core.get_profile()["reach"], "ingest_km": 30})
         ev, why = self.go("Rap en Ribadeo", "Teatro", "Ribadeo")           # ~75 km de Lugo, más allá de los 30 km de ingreso
         self.assertIn("queda fuera del alcance máximo", why)
-        ev, why = self.go("Hard GZ en Ribadeo", "Teatro", "Ribadeo")
+        ev, why = self.go("Artista Seguido en Ribadeo", "Teatro", "Ribadeo")
         self.assertIsNotNone(ev, why)
 
     def test_reach_mode_requires_a_reach_section(self):
@@ -1066,11 +1066,11 @@ class TestReachNotificationsAndExport(ReachBase):
 
     def test_alerts_follow_tier_and_reach_and_carry_distance_and_reason(self):
         with core.connect() as db: db.execute("UPDATE activities SET notified_at='x'")           # lo anterior ya está avisado
-        self.new("Hard GZ Mos Aviso", "Mos", ["musica"]); self.new("Rap Verín Aviso", "Verín", ["musica", "rap"])
-        self.new("Rap Vigo Aviso", "Vigo", ["musica", "rap"]); self.new("Hard GZ Ferrol Aviso", "Ferrol", ["musica"]); self.new("Pop Vigo Aviso", "Vigo", ["musica"])
+        self.new("Artista Seguido Mos Aviso", "Mos", ["musica"]); self.new("Rap Verín Aviso", "Verín", ["musica", "rap"])
+        self.new("Rap Vigo Aviso", "Vigo", ["musica", "rap"]); self.new("Artista Seguido Ferrol Aviso", "Ferrol", ["musica"]); self.new("Pop Vigo Aviso", "Vigo", ["musica"])
         sent = self.run_notify()
         text = " | ".join(p["title"] + " " + p["body"] for p in sent)
-        self.assertIn("Hard GZ Mos Aviso", text); self.assertIn("Rap Vigo Aviso", text); self.assertIn("Hard GZ Ferrol Aviso", text)   # sigues / afín cercano / sigues lejos
+        self.assertIn("Artista Seguido Mos Aviso", text); self.assertIn("Rap Vigo Aviso", text); self.assertIn("Artista Seguido Ferrol Aviso", text)   # sigues / afín cercano / sigues lejos
         self.assertNotIn("Rap Verín Aviso", text)                                                  # afín pero a ~56 km: fuera de alcance
         self.assertNotIn("Pop Vigo Aviso", text)                                                   # ni afín ni seguido
         self.assertRegex(text, r"Vigo · \d{4}-\d{2}-\d{2} · \d+ km · Sigues a|Mos · \d{4}-\d{2}-\d{2} · \d+ km · Sigues a Hard GZ")
@@ -1083,19 +1083,19 @@ class TestReachNotificationsAndExport(ReachBase):
         self.assertIn("notify_tiers vacío", out.getvalue())
 
     def test_export_has_reach_fields_hides_other_tiers_and_publishes_the_profile(self):
-        self.new("Hard GZ Export", "Mos", ["musica"]); self.new("Pop Export", "Vigo", ["musica"]); self.new("Rap Export", "Vigo", ["musica", "rap"])
+        self.new("Artista Seguido Export", "Mos", ["musica"]); self.new("Pop Export", "Vigo", ["musica"]); self.new("Rap Export", "Vigo", ["musica", "rap"])
         out = TMP / f"site-reach-{id(self)}"
         with contextlib.redirect_stdout(io.StringIO()): publish_static.build(str(out))
         data = json.loads((out / "activities.json").read_text(encoding="utf-8"))
         titles = {a["title"]: a for a in data["activities"]}
         self.assertIn("Pop Export", titles)  # la publicación es general y no aplica filtros personales
-        hard = titles["Hard GZ Export"]
+        hard = titles["Artista Seguido Export"]
         self.assertTrue(all(k not in hard for k in ("fingerprint", "created_at", "tier", "why", "dist", "highlight")))
         prof = json.loads((out / "profile.json").read_text(encoding="utf-8"))
         self.assertEqual((prof["follow"], prof["highlight"], prof["notify"]), ([], [], []))
         self.assertIsNone(prof["reach"])
         feed = (out / "feed.xml").read_text(encoding="utf-8")
-        self.assertIn("Hard GZ Export", feed); self.assertIn("Pop Export", feed)
+        self.assertIn("Artista Seguido Export", feed); self.assertIn("Pop Export", feed)
 
     def test_export_without_reach_is_unchanged(self):
         self.set_profile(reach=None)
