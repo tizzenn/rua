@@ -46,7 +46,7 @@ def main(argv=None):
     ap.add_argument("--everywhere", action="store_true", help="sin límite geográfico (acepta cualquier municipio)")
     ap.add_argument("--provinces", help="provincias del entorno (no cuentan como municipio), separadas por comas")
     ap.add_argument("--aliases", help="alias de municipios: Orense=Ourense,Santiago=Santiago de Compostela")
-    ap.add_argument("--anchors", help="alcance por distancia: Lugar:km,Lugar:km (p. ej. Ourense:25,Vigo:25). Activa geographic_mode=reach")
+    ap.add_argument("--anchors", help="alcance por distancia: Lugar:km,Lugar:km (p. ej. Ciudad A:25,Ciudad B:25). Activa geographic_mode=reach")
     ap.add_argument("--follow", help="artistas que sigues (se aceptan aunque estén lejos y se avisa), separados por comas")
     ap.add_argument("--no-reach", action="store_true", help="vuelve a la lista de municipios (quita el alcance por distancia)")
     ap.add_argument("--clear-sources", action="store_true", help="vacía sources.json (guarda copia .bak): úsalo al cambiar de lugar")
@@ -96,7 +96,7 @@ def main(argv=None):
             for part in filter(None, (x.strip() for x in args.anchors.split(","))):
                 place, _, km = part.rpartition(":")
                 try: anchors.append({"place": place.strip(), "km": float(km)})
-                except ValueError: raise SystemExit(f"Ancla no válida «{part}»: usa Lugar:km (p. ej. Vigo:25).")
+                except ValueError: raise SystemExit(f"Ancla no válida «{part}»: usa Lugar:km (p. ej. Ciudad A:25).")
                 if not place.strip() or float(km) <= 0: raise SystemExit(f"Ancla no válida «{part}»: usa Lugar:km con km > 0.")
             if not anchors: raise SystemExit("--anchors no puede estar vacío.")
             old = base.get("reach") or {}
