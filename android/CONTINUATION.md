@@ -24,7 +24,7 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 - `RuaApiTest.kt`: prueba lectura UTF-8 y rechazo de respuestas que superan el límite.
 - `MainActivity.kt`:
   - bloque «Hasta dónde voy», centro por ubicación o ciudad escrita/seleccionada y radio 1–250 km;
-  - la geocodificación automática del centro guardado se activa al cambiar la ciudad, no en cada actualización de la agenda;
+  - la geocodificación automática del centro guardado se realiza una sola vez al iniciar, evitando duplicarla cuando la persona cambia de ciudad o cuando se actualiza la agenda;
   - filtros de municipio/categoría, intereses y avisos en Ajustes;
   - compartir agenda y evento mediante `ACTION_SEND`;
   - añadir al calendario mediante `ACTION_INSERT`, sin permiso de calendario;
