@@ -8,7 +8,7 @@ from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parent
 DB = Path(os.environ.get("RUA_DB", ROOT / "rua.sqlite3"))
-CONFIG_DIR = Path(os.environ.get("RUA_CONFIG_DIR", ROOT))
+CONFIG_DIR = Path(os.environ.get("RUA_CONFIG_DIR", ROOT / "instance-config"))
 BASE_URL = os.environ.get("RUA_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
 CITIES = {"Ourense", "Vigo", "Santiago de Compostela"}
 STYLES = {"Rap", "Trap", "Drill", "Underground", "Rap gallego"}
@@ -84,9 +84,9 @@ def get_profile():
     import json
     defaults = {"name": "", "highlight": [], "notify": [], "show_others": True, "example": False, "interests": {}, "category_rules": {},
                 "follow": [], "notify_tiers": ["followed", "affine"], "discover": {"category": "musica", "min_events": 3, "min_share": 0.3}, "reach": None}
+    # El perfil es configuración privada de la instancia. Nunca se busca en el
+    # árbol del código: una instalación limpia comienza sin preferencias.
     path = config_path("profile.json")
-    if not path.exists():
-        path = ROOT / "profile.json"
     if not path.exists():
         return defaults
     stamp = (str(path), path.stat().st_mtime_ns)
