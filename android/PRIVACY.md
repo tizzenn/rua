@@ -26,7 +26,7 @@ Si se activan, WorkManager consulta la agenda configurada periódicamente (aprox
 
 ## Copias y actualizaciones
 
-Los datos privados (URL, filtros, categorías y municipios de interés, radio y centro geográfico) se guardan en el almacenamiento interno de la aplicación. Las actualizaciones normales de la app conservan esos datos mientras se mantenga el mismo identificador de paquete y la misma firma de actualización.
+Los datos privados (URL, filtros, categorías, municipios y artistas favoritos, radio y centro geográfico) se guardan en el almacenamiento interno de la aplicación. Los artistas favoritos se comparan localmente con las entidades incluidas en cada actividad; no se envían a la agenda. Las actualizaciones normales de la app conservan esos datos mientras se mantenga el mismo identificador de paquete y la misma firma de actualización.
 
 La copia automática del sistema Android está desactivada (allowBackup=false). Para migrar a otro dispositivo o guardar una copia, la persona puede exportar voluntariamente un archivo JSON desde Ajustes e importarlo después. Ese archivo incluye la URL de agenda y, si está configurado, el centro y sus coordenadas: debe guardarse de forma privada.
 
