@@ -55,7 +55,8 @@ object RuaApi {
                         (0 until a.length()).mapNotNull { a.optJSONObject(it)?.text("name")?.takeIf { n -> n.isNotBlank() } }
                     }.orEmpty(),
                     categoryIds = item.strings("category_ids"),
-                    highlight = item.optBoolean("highlight", false)
+                    highlight = item.optBoolean("highlight", false),
+                    latitude = item.optionalDouble("latitude"), longitude = item.optionalDouble("longitude")
                 ))
             }
         }
@@ -92,6 +93,7 @@ object RuaApi {
 
 // En Android, optString() devuelve la palabra "null" cuando el JSON trae null (p. ej. venue): se evita aquí.
 private fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(key)
+private fun JSONObject.optionalDouble(key: String): Double? = if (isNull(key) || !has(key)) null else optDouble(key).takeIf { it.isFinite() }
 
 private fun JSONObject.strings(key: String): List<String> {
     val a = optJSONArray(key) ?: return emptyList()
@@ -105,7 +107,8 @@ data class RuaActivity(
     val sourceName: String, val sourceUrl: String, val ticketUrl: String,
     val announcedAt: String, val registrationOpensAt: String,
     val categories: List<String>, val entities: List<String>,
-    val categoryIds: List<String> = emptyList(), val highlight: Boolean = false
+    val categoryIds: List<String> = emptyList(), val highlight: Boolean = false,
+    val latitude: Double? = null, val longitude: Double? = null
 )
 
 /** Propuesta de la agenda (perfil de ejemplo o el que defina quien la publica). Cada persona puede cambiarla. */
