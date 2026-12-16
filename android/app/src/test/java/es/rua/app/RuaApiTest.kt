@@ -23,6 +23,13 @@ class RuaApiTest {
         assertThrows(IllegalArgumentException::class.java) { RuaApi.normalizeBaseUrl("https://user:pass@agenda.example") }
     }
 
+    @Test fun rejectsMalformedOrParameterizedBaseUrls() {
+        assertThrows(IllegalArgumentException::class.java) { RuaApi.normalizeBaseUrl("https://") }
+        assertThrows(IllegalArgumentException::class.java) { RuaApi.normalizeBaseUrl("https://agenda.example?token=secret") }
+        assertThrows(IllegalArgumentException::class.java) { RuaApi.normalizeBaseUrl("https://agenda.example/#fragment") }
+        assertThrows(IllegalArgumentException::class.java) { RuaApi.normalizeBaseUrl("https://agenda.example:70000") }
+    }
+
     private val sample = """
         {"activities":[
           {"id":7,"title":"Reality","description":"Concierto","municipality":"Vigo","venue":null,"address":null,"latitude":42.24,"longitude":-8.72,
