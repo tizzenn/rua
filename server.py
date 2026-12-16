@@ -257,9 +257,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(200, {"categories": core.get_categories()})
         if path == "/api/instance":
             config = core.get_instance_config()
-            # La configuración pública no contiene secretos; solo se exponen preferencias de instancia.
-            return self.send_json(200, {k: config.get(k) for k in (
-                "name", "description", "geographic_mode", "municipalities", "default_radius_km", "timezone")})
+            # No exponer centros, municipios, radios ni modo geográfico privados.
+            return self.send_json(200, {"name": "Rúa",
+                "description": "Agenda local abierta y autogestionada",
+                "timezone": config.get("timezone", "Europe/Madrid")})
         if path == "/api/push/key":
             key = push.public_key()
             if not key:
