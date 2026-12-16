@@ -7,10 +7,10 @@ import org.junit.Test
 
 class InterestsTest {
     private fun act(
-        id: String = "", title: String = "X", municipality: String = "Vigo", cats: List<String> = emptyList(),
+        id: String = "", title: String = "X", municipality: String = "Vigo", venue: String = "", cats: List<String> = emptyList(),
         status: String = "scheduled", startsAt: String = "2026-12-01"
     ) = RuaActivity(
-        id = id, title = title, description = "", municipality = municipality, venue = "", address = "",
+        id = id, title = title, description = "", municipality = municipality, venue = venue, address = "",
         startsAt = startsAt, endsAt = "", eventType = "", status = status, verification = "", sourceName = "",
         sourceUrl = "", ticketUrl = "", announcedAt = "", registrationOpensAt = "",
         categories = emptyList(), entities = emptyList(), categoryIds = cats
@@ -60,16 +60,21 @@ class InterestsTest {
         assertEquals(listOf(true, false), notices.map { it.statusChanged })
     }
 
-    @Test fun statusComparisonIgnoresWhitespaceAndCase() {
-        val event = act(status = " Scheduled ")
-        assertTrue(Activities.notices(listOf(event), mapOf(Activities.key(event) to "scheduled"), Interests()).isEmpty())
+    @Test fun statusComparisonIgnoresWhitespaceCaseAndEnglishSpellingVariant() {
+        val event = act(status = " Canceled ")
+        assertTrue(Activities.notices(listOf(event), mapOf(Activities.key(event) to "cancelled"), Interests()).isEmpty())
     }
 
     @Test fun keyIsContentBasedAndIgnoresTheServerId() {
-        assertEquals("t|lugo|2026-12-01", Activities.key(act(title = " T ", municipality = "Lugo")))
+        assertEquals("t\u001flugo\u001f\u001f2026-12-01", Activities.key(act(title = " T ", municipality = "Lugo")))
         // mismo contenido con otro id (base de datos reconstruida): sigue siendo «ya visto»
         assertEquals(Activities.key(act(id = "1", title = "Reality", municipality = "Vigo", startsAt = "2026-12-04T22:00:00+01:00")),
                      Activities.key(act(id = "77", title = "Reality", municipality = "Vigo", startsAt = "2026-12-04T22:00:00+01:00")))
+        // Mismo título, municipio y día, pero distinta hora o sala: son eventos diferentes.
+        assertTrue(Activities.key(act(title = "Festival", venue = "Sala A", startsAt = "2026-12-01T20:00:00+01:00")) !=
+            Activities.key(act(title = "Festival", venue = "Sala B", startsAt = "2026-12-01T20:00:00+01:00")))
+        assertTrue(Activities.key(act(title = "Festival", venue = "Sala A", startsAt = "2026-12-01T20:00:00+01:00")) !=
+            Activities.key(act(title = "Festival", venue = "Sala A", startsAt = "2026-12-01T22:00:00+01:00")))
         // mismo id con otro contenido (ids reutilizados): es una novedad real
         val known = setOf(Activities.key(act(id = "5", title = "Vieja", startsAt = "2026-12-01")))
         val fresh = act(id = "5", title = "Nueva", startsAt = "2026-12-02", cats = listOf("rap"))

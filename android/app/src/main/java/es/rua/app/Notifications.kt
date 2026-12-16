@@ -46,6 +46,11 @@ object RuaNotifications {
 }
 
 class RuaSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    companion object {
+        // Increment when Activities.key changes so existing installs get one silent re-baseline.
+        private const val ACTIVITY_KEY_VERSION = 2
+    }
+
     override suspend fun doWork(): Result {
         val prefs = applicationContext.getSharedPreferences("rua", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("notifications_enabled", false) || !RuaNotifications.hasPermission(applicationContext)) {
@@ -60,9 +65,11 @@ class RuaSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             val previousStates = rawStates?.let(::decodeStates)
 
             // Primera ejecución y migración desde la antigua lista de IDs: establecer una línea base silenciosa.
-            if (!prefs.getBoolean("baseline_initialized", false) || previousStates == null) {
+            if (!prefs.getBoolean("baseline_initialized", false) || previousStates == null ||
+                prefs.getInt("activity_key_version", 1) != ACTIVITY_KEY_VERSION) {
                 prefs.edit()
                     .putString("known_activity_states", encodeStates(currentStates))
+                    .putInt("activity_key_version", ACTIVITY_KEY_VERSION)
                     .putBoolean("baseline_initialized", true)
                     .putStringSet("known_activity_ids", currentStates.keys)
                     .apply()
@@ -119,6 +126,7 @@ class RuaSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             val merged = previousStates + currentStates
             val retained = if (merged.size > 3000) currentStates else merged
             prefs.edit()
+                .putInt("activity_key_version", ACTIVITY_KEY_VERSION)
                 .putString("known_activity_states", encodeStates(retained))
                 .putStringSet("known_activity_ids", retained.keys)
                 .apply()

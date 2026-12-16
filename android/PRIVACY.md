@@ -10,7 +10,7 @@ La aplicación guarda en preferencias privadas locales:
 - URL HTTPS de la agenda elegida.
 - Filtros, intereses y municipios seleccionados.
 - Radio y centro geográfico guardado, incluidas sus coordenadas cuando existen.
-- Estado local necesario para evitar repetir avisos (identificadores de actividades ya conocidas y configuración de notificaciones).
+- Estado local necesario para evitar repetir avisos (huellas de actividades y sus estados conocidos, además de la configuración de notificaciones).
 
 Estos datos no se envían como un perfil personal a la agenda. La aplicación consulta los endpoints públicos de la agenda configurada para obtener actividades, perfil público y categorías. Como en cualquier conexión web, el servidor elegido puede recibir la dirección IP y los datos técnicos habituales de la petición HTTP.
 
@@ -22,7 +22,7 @@ Las coordenadas se guardan localmente para calcular distancias y filtrar avisos.
 
 ## Notificaciones
 
-Si se activan, WorkManager consulta la agenda configurada periódicamente (aproximadamente cada seis horas, sujeto a las restricciones de Android). Los identificadores de actividades conocidas se guardan localmente para no repetir avisos. No se usa un servicio push de terceros.
+Si se activan, WorkManager consulta la agenda configurada periódicamente (aproximadamente cada seis horas, sujeto a las restricciones de Android). Las huellas de las actividades conocidas y sus estados se guardan localmente para no repetir avisos y detectar cambios de estado. No se usa un servicio push de terceros.
 
 ## Copias y actualizaciones
 

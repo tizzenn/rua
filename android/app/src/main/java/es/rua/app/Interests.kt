@@ -17,11 +17,22 @@ object Activities {
      * Identidad de una actividad para saber si ya se avisó. Se basa en el CONTENIDO (título, municipio y día) y no en el id:
      * si el servidor reconstruye su base de datos los ids vuelven a empezar y una novedad real podría confundirse con una vista.
      */
-    fun key(a: RuaActivity): String =
-        "${a.title.trim().lowercase()}|${a.municipality.trim().lowercase()}|${a.startsAt.take(10)}"
+    fun key(a: RuaActivity): String = listOf(
+        a.title.trim().lowercase(),
+        a.municipality.trim().lowercase(),
+        a.venue.trim().lowercase(),
+        a.startsAt.trim()
+    ).joinToString("\u001f")
 
     /** Estado normalizado para detectar cambios sin avisar por cambios menores de descripción. */
-    fun statusFingerprint(activity: RuaActivity): String = activity.status.trim().lowercase().ifBlank { "unknown" }
+    fun statusFingerprint(activity: RuaActivity): String =
+        activity.status.trim().lowercase().let { status ->
+            when (status) {
+                "canceled" -> "cancelled"
+                "" -> "unknown"
+                else -> status
+            }
+        }
 
     data class Notice(val activity: RuaActivity, val statusChanged: Boolean)
 
