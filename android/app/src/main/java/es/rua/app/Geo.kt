@@ -46,6 +46,10 @@ object Geo {
         return earthKm * 2 * kotlin.math.atan2(kotlin.math.sqrt(x), kotlin.math.sqrt(1 - x))
     }
 
+    /** Unknown distance (missing/invalid event coordinates) does not hide an activity. */
+    fun withinRadius(aLat: Double?, aLon: Double?, bLat: Double, bLon: Double, radiusKm: Double): Boolean =
+        distanceKm(aLat, aLon, bLat, bLon)?.let { it <= radiusKm } ?: true
+
     @Suppress("DEPRECATION")
     fun geocode(context: Context, municipality: String): GeoAnchor? {
         if (!Geocoder.isPresent()) return null
