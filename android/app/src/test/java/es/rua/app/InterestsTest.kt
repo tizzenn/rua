@@ -7,10 +7,10 @@ import org.junit.Test
 
 class InterestsTest {
     private fun act(
-        id: String = "", title: String = "X", municipality: String = "Vigo", cats: List<String> = emptyList(),
+        id: String = "", title: String = "X", municipality: String = "Vigo", venue: String = "", cats: List<String> = emptyList(),
         status: String = "scheduled", startsAt: String = "2026-12-01"
     ) = RuaActivity(
-        id = id, title = title, description = "", municipality = municipality, venue = "", address = "",
+        id = id, title = title, description = "", municipality = municipality, venue = venue, address = "",
         startsAt = startsAt, endsAt = "", eventType = "", status = status, verification = "", sourceName = "",
         sourceUrl = "", ticketUrl = "", announcedAt = "", registrationOpensAt = "",
         categories = emptyList(), entities = emptyList(), categoryIds = cats
