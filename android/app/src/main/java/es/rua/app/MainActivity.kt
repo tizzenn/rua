@@ -32,6 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -452,46 +454,96 @@ private fun openUrl(context: Context, url: String) {
 }
 
 @Composable
-private fun SettingsDialog(current: String, notifications: Boolean, selectedCity: String, selectedCategory: String, cities: List<String>, categories: List<String>, onlyInterests: Boolean, backupStatus: String?, onDismiss: () -> Unit, onEditInterests: () -> Unit, onExportSettings: () -> Unit, onImportSettings: () -> Unit, onAbout: () -> Unit, onCity: (String) -> Unit, onCategory: (String) -> Unit, onOnlyInterests: (Boolean) -> Unit, onNotifications: (Boolean) -> Unit, onSave: (String) -> Unit) {
+private fun SettingsDialog(
+    current: String, notifications: Boolean, selectedCity: String, selectedCategory: String,
+    cities: List<String>, categories: List<String>, onlyInterests: Boolean, backupStatus: String?,
+    onDismiss: () -> Unit, onEditInterests: () -> Unit, onExportSettings: () -> Unit,
+    onImportSettings: () -> Unit, onAbout: () -> Unit, onCity: (String) -> Unit,
+    onCategory: (String) -> Unit, onOnlyInterests: (Boolean) -> Unit,
+    onNotifications: (Boolean) -> Unit, onSave: (String) -> Unit
+) {
     var value by remember(current) { mutableStateOf(current) }
-    AlertDialog(onDismissRequest = onDismiss,
-        title = { Text("Ajustes de Rúa") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("AGENDA", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("Dirección HTTPS de la agenda. No añadas /api al final.", color = Muted, fontSize = 12.sp)
-                OutlinedTextField(value = value, onValueChange = { value = it }, label = { Text("https://rua.tudominio.es") }, singleLine = true)
-                TextButton(onClick = { value = DEMO_URL }) { Text("PROBAR AGENDA DE EJEMPLO", color = Accent, fontSize = 11.sp) }
-                Spacer(Modifier.height(12.dp))
-                Text("FILTROS", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("Municipio y categoría son filtros adicionales al radio geográfico.", color = Muted, fontSize = 12.sp)
-                FilterRow("MUNICIPIO", listOf("Todas") + cities, selectedCity, onCity)
-                FilterRow("CATEGORÍA", listOf("Todas") + categories, selectedCategory, onCategory)
-                TextButton(onClick = onEditInterests) { Text("CONFIGURAR MIS TEMAS E INTERESES", color = Accent) }
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("Mostrar solo mis intereses", color = Muted, fontSize = 12.sp); Spacer(Modifier.weight(1f)); Switch(checked = onlyInterests, onCheckedChange = onOnlyInterests) }
-                Spacer(Modifier.height(8.dp))
-                Text("AVISOS", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Row(verticalAlignment = Alignment.CenterVertically) { Text("Novedades cada 6 h aprox.", color = Muted, fontSize = 12.sp); Spacer(Modifier.weight(1f)); Switch(checked = notifications, onCheckedChange = onNotifications) }
-                Text("La primera sincronización establece una línea base silenciosa. Android puede retrasar los avisos.", color = Muted, fontSize = 11.sp)
-                Spacer(Modifier.height(8.dp))
-                Spacer(Modifier.height(8.dp))
-                Text("COPIA DE SEGURIDAD", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                Text("Exporta tus ajustes a un archivo JSON para guardarlos o pasarlos a otro móvil. Importar sustituye los ajustes actuales.", color = Muted, fontSize = 12.sp)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onExportSettings, modifier = Modifier.weight(1f)) { Text("EXPORTAR") }
-                    OutlinedButton(onClick = onImportSettings, modifier = Modifier.weight(1f)) { Text("IMPORTAR") }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.94f),
+            shape = RoundedCornerShape(22.dp), color = SurfaceDark
+        ) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("PERSONALIZA RÚA", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                        Text("Ajustes", fontSize = 24.sp, fontWeight = FontWeight.Black)
+                    }
+                    TextButton(onClick = onDismiss) { Text("CERRAR", color = Muted) }
                 }
-                if (backupStatus != null) Text(backupStatus, color = Muted, fontSize = 11.sp)
-                Text("La copia incluye la URL de agenda, filtros, categorías, municipios, artistas favoritos, radio y centro geográfico (también sus coordenadas). Guárdala en un lugar privado. No incluye historial de avisos ni permisos del sistema.", color = Muted, fontSize = 11.sp)
-                Spacer(Modifier.height(8.dp))
-                TextButton(onClick = onAbout) { Text("¿QUÉ BUSCA RÚA Y CÓMO FILTRA?", color = Accent) }
+                HorizontalDivider(color = Color(0xFF393939))
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    SettingsSection("TU AGENDA", "Elige qué agenda consultar. La dirección se guarda solo en este dispositivo.") {
+                        OutlinedTextField(
+                            value = value, onValueChange = { value = it }, modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Dirección HTTPS de la agenda") },
+                            placeholder = { Text("https://rua.tudominio.es") }, singleLine = true
+                        )
+                        TextButton(onClick = { value = DEMO_URL }) { Text("PROBAR AGENDA DE EJEMPLO", color = Accent, fontSize = 11.sp) }
+                    }
+                    SettingsSection("FILTROS RÁPIDOS", "Limita la lista por municipio o categoría, además del radio geográfico.") {
+                        FilterRow("MUNICIPIO DEL EVENTO", listOf("Todas") + cities, selectedCity, onCity)
+                        FilterRow("CATEGORÍA", listOf("Todas") + categories, selectedCategory, onCategory)
+                    }
+                    SettingsSection("TUS INTERESES", "Artistas, grupos, temas y ayuntamientos que quieres tener presentes.") {
+                        TextButton(onClick = onEditInterests, modifier = Modifier.fillMaxWidth()) {
+                            Text("EDITAR FAVORITOS Y AYUNTAMIENTOS  →", color = Accent)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Mostrar solo mis intereses", fontWeight = FontWeight.SemiBold)
+                                Text("Oculta el resto de actividades.", color = Muted, fontSize = 11.sp)
+                            }
+                            Switch(checked = onlyInterests, onCheckedChange = onOnlyInterests)
+                        }
+                    }
+                    SettingsSection("AVISOS", "Notificaciones periódicas de novedades y cambios de estado.") {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Avisos activados", fontWeight = FontWeight.SemiBold)
+                                Text("Comprobación cada 6 horas aproximadamente.", color = Muted, fontSize = 11.sp)
+                            }
+                            Switch(checked = notifications, onCheckedChange = onNotifications)
+                        }
+                        Text("La primera sincronización establece una línea base silenciosa. Android puede retrasar los avisos según el ahorro de batería.", color = Muted, fontSize = 11.sp)
+                    }
+                    SettingsSection("COPIA DE SEGURIDAD", "Guarda tus preferencias en un JSON privado o recupéralas en otro móvil.") {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedButton(onClick = onExportSettings, modifier = Modifier.weight(1f)) { Text("EXPORTAR") }
+                            OutlinedButton(onClick = onImportSettings, modifier = Modifier.weight(1f)) { Text("IMPORTAR") }
+                        }
+                        if (backupStatus != null) Text(backupStatus, color = if (backupStatus.contains("correctamente", true)) Color(0xFF8DD6A8) else Color(0xFFFFB19F), fontSize = 12.sp)
+                        Text("La copia incluye URL, filtros, temas, municipios, artistas, radio y centro geográfico con sus coordenadas. No incluye historial de avisos ni permisos del sistema. Guárdala en un lugar privado.", color = Muted, fontSize = 11.sp)
+                    }
+                    SettingsSection("TRANSPARENCIA", "Rúa no rastrea Internet desde el móvil. Solo consulta la agenda que hayas configurado.") {
+                        TextButton(onClick = onAbout) { Text("QUÉ BUSCA RÚA Y CÓMO FILTRA  →", color = Accent) }
+                    }
+                }
+                HorizontalDivider(color = Color(0xFF393939))
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text("CANCELAR", color = Muted) }
+                    Button(onClick = { onSave(value) }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("GUARDAR AGENDA") }
+                }
             }
-        },
-        confirmButton = { TextButton(onClick = { onSave(value) }) { Text("GUARDAR", color = Accent) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("CERRAR") } },
-        containerColor = SurfaceDark)
+        }
+    }
 }
 
+@Composable
+private fun SettingsSection(title: String, description: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF252525)), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            Text(description, color = Muted, fontSize = 12.sp)
+            content()
+        }
+    }
+}
 
 @Composable
 private fun AboutSearchDialog(onDismiss: () -> Unit) {
@@ -518,43 +570,94 @@ private fun InterestsDialog(
 ) {
     var cats by remember(interests) { mutableStateOf(interests.categories) }
     var places by remember(interests) { mutableStateOf(interests.municipalities) }
-    var artists by remember(interests) { mutableStateOf(interests.followedArtists.joinToString(", ")) }
-    AlertDialog(onDismissRequest = onDismiss,
-        title = { Text("Mis intereses") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("Elige lo que te interesa: saldrá primero y solo de eso recibirás avisos. Sin nada marcado se muestra y avisa de todo.", color = Muted, fontSize = 12.sp)
-                Spacer(Modifier.height(8.dp))
-                Text("TEMAS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                if (categoryChoices.isEmpty()) Text("Todavía no hay temas disponibles.", color = Muted, fontSize = 12.sp)
-                categoryChoices.entries.forEach { entry ->
-                    CheckRow(entry.value, entry.key in cats) { on -> cats = if (on) cats + entry.key else cats - entry.key }
+    var artists by remember(interests) { mutableStateOf(interests.followedArtists.toList().sorted()) }
+    var artistDraft by remember(interests) { mutableStateOf("") }
+    var municipalityDraft by remember(interests) { mutableStateOf("") }
+    val placeOptions = (municipalities + places).distinct().sorted()
+
+    fun addArtists() {
+        val additions = artistDraft.split(",", "\n", ";").map { it.trim() }.filter { it.isNotEmpty() }
+        artists = (artists + additions).distinctBy { it.lowercase(Locale.ROOT) }.sorted()
+        artistDraft = ""
+    }
+    fun addMunicipality() {
+        val name = municipalityDraft.trim()
+        if (name.isNotEmpty() && places.none { it.equals(name, true) }) places = places + name
+        municipalityDraft = ""
+    }
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.94f),
+            shape = RoundedCornerShape(22.dp), color = SurfaceDark
+        ) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("TU PERFIL LOCAL", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                        Text("Favoritos y lugares", fontSize = 22.sp, fontWeight = FontWeight.Black)
+                    }
+                    TextButton(onClick = onDismiss) { Text("CERRAR", color = Muted) }
                 }
-                Spacer(Modifier.height(8.dp))
-                Text("ARTISTAS Y GRUPOS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                OutlinedTextField(
-                    value = artists,
-                    onValueChange = { artists = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Favoritos separados por comas") },
-                    placeholder = { Text("Nombre de artista, grupo…") },
-                    minLines = 2
-                )
-                Text("Se comparan con las entidades de cada actividad. Esta lista permanece en el móvil.", color = Muted, fontSize = 11.sp)
-                Spacer(Modifier.height(8.dp))
-                Text("LUGARES", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                if (municipalities.isEmpty()) Text("Todavía no hay lugares disponibles.", color = Muted, fontSize = 12.sp)
-                municipalities.forEach { place ->
-                    CheckRow(place, place in places) { on -> places = if (on) places + place else places - place }
+                Text("Estas preferencias se guardan en el móvil. No se envían a la agenda ni al servidor.", color = Muted, fontSize = 12.sp)
+                HorizontalDivider(color = Color(0xFF393939))
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    SettingsSection("ARTISTAS Y GRUPOS FAVORITOS", "Sus actividades aparecerán destacadas y podrán generar avisos.") {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = artistDraft, onValueChange = { artistDraft = it },
+                                modifier = Modifier.weight(1f), singleLine = true,
+                                label = { Text("Artista o grupo") }, placeholder = { Text("Nombre…") }
+                            )
+                            Button(onClick = { addArtists() }, enabled = artistDraft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("AÑADIR") }
+                        }
+                        if (artists.isEmpty()) Text("Todavía no tienes favoritos. Añade artistas o grupos.", color = Muted, fontSize = 12.sp)
+                        artists.forEach { artist ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("★", color = Accent)
+                                Text(artist, modifier = Modifier.weight(1f).padding(start = 10.dp), fontSize = 14.sp)
+                                TextButton(onClick = { artists = artists - artist }) { Text("QUITAR", color = Muted, fontSize = 10.sp) }
+                            }
+                        }
+                    }
+                    SettingsSection("MIS AYUNTAMIENTOS", "Selecciona los municipios que quieres seguir. También puedes añadir uno aunque todavía no aparezca en la agenda.") {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = municipalityDraft, onValueChange = { municipalityDraft = it },
+                                modifier = Modifier.weight(1f), singleLine = true,
+                                label = { Text("Añadir ayuntamiento") }, placeholder = { Text("Nombre del municipio") }
+                            )
+                            Button(onClick = { addMunicipality() }, enabled = municipalityDraft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("AÑADIR") }
+                        }
+                        if (placeOptions.isEmpty()) Text("Aún no hay municipios. Puedes añadirlos arriba.", color = Muted, fontSize = 12.sp)
+                        placeOptions.forEach { place ->
+                            CheckRow(place, place in places) { enabled ->
+                                places = if (enabled) places + place else places - place
+                            }
+                        }
+                        Text("${places.size} municipios seleccionados", color = Muted, fontSize = 11.sp)
+                    }
+                    SettingsSection("TEMAS Y CATEGORÍAS", "Elige los tipos de actividad que te interesan.") {
+                        if (categoryChoices.isEmpty()) Text("Todavía no hay temas disponibles en esta agenda.", color = Muted, fontSize = 12.sp)
+                        categoryChoices.entries.sortedBy { it.value }.forEach { entry ->
+                            CheckRow(entry.value, entry.key in cats) { enabled ->
+                                cats = if (enabled) cats + entry.key else cats - entry.key
+                            }
+                        }
+                    }
+                    Text("Si activas «Mostrar solo mis intereses», se ocultarán los eventos que no coincidan. Si no seleccionas ningún interés, Rúa seguirá mostrando la agenda completa.", color = Muted, fontSize = 11.sp)
+                }
+                HorizontalDivider(color = Color(0xFF393939))
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { cats = emptySet(); places = emptySet(); artists = emptyList() }) { Text("LIMPIAR TODO", color = Muted) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = onDismiss) { Text("CANCELAR", color = Muted) }
+                        Button(onClick = { onSave(Interests(cats, places, artists.toSet())) }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("GUARDAR") }
+                    }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = {
-            val followed = artists.split(",", "\n").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-            onSave(Interests(cats, places, followed))
-        }) { Text("GUARDAR", color = Accent) } },
-        dismissButton = { TextButton(onClick = { cats = emptySet(); places = emptySet(); artists = "" }) { Text("LIMPIAR") } },
-        containerColor = SurfaceDark)
+        }
+    }
 }
 
 @Composable
