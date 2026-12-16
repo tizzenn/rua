@@ -137,9 +137,9 @@ def _rfc822(iso):
     return format_datetime(d)
 
 
-def rss(activities, base_url, profile):
-    """Feed de lo DESTACADO por el perfil (o de todo si no hay perfil), lo más nuevo primero."""
-    items = [a for a in activities if a["highlight"]] if (profile["highlight"] or profile.get("reach")) else list(activities)
+def rss(activities, base_url):
+    """Feed público general, sin aplicar preferencias privadas."""
+    items = list(activities)
     items.sort(key=lambda a: (a.get("created_at") or "", a["id"]), reverse=True)
     out = []
     for a in items[:60]:
@@ -150,7 +150,7 @@ def rss(activities, base_url, profile):
         out.append(f"<item><title>{html.escape(prefix + a['title'])}</title><description>{html.escape(desc)}</description>"
                    f"<link>{html.escape(link)}</link><guid isPermaLink=\"false\">urn:rua:activity:{html.escape(a['fingerprint'])}:{a['status']}</guid>"
                    f"<pubDate>{_rfc822(a.get('created_at'))}</pubDate></item>")
-    title = html.escape(profile["name"] or "Rúa — agenda")
+    title = html.escape("Rúa — agenda")
     return ('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
             f"<title>{title}</title><link>{html.escape(base_url)}/</link>"
             f'<atom:link href="{html.escape(base_url)}/feed.xml" rel="self" type="application/rss+xml"/>'
@@ -194,7 +194,7 @@ def build(out_dir="site"):
     (out / "feed.xml").write_text(rss(acts, base_url), encoding="utf-8")
     (out / "index.html").write_text(INDEX, encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
-    return {"activities": len(public_acts), "highlighted": sum(1 for a in acts if a["highlight"])}
+    return {"activities": len(public_acts), "highlighted": 0}
 
 
 if __name__ == "__main__":
