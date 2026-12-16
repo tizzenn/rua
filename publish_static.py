@@ -175,10 +175,12 @@ def build(out_dir="site"):
         reach_public = {"anchors": [{"name": x["name"], "km": x["km"], "modes": x["modes"]} for x in reach.anchors],
                         "tiers": profile["reach"]["tiers"], "modes": profile["reach"]["modes"], "mode": reach.mode,
                         "season_factor": reach.season_factor, "factor_now": round(reach.factor, 2)}
-    pub_profile = {k: profile[k] for k in ("name", "highlight", "notify", "show_others", "example")}
-    pub_profile.update(reach=reach_public, follow=[f["name"] for f in profile["follow"]], notify_tiers=profile["notify_tiers"])
+    # The static client gets no private preferences, followed artists or home anchors.
+    # Activity filtering/relevance has already been applied server-side where configured.
+    pub_profile = {"name": "", "highlight": [], "notify": [], "show_others": True,
+                   "example": False, "reach": None, "follow": [], "notify_tiers": []}
     # fingerprint y created_at solo se usan para el RSS; no se publican en el JSON
-    public_acts = [{k: v for k, v in a.items() if k not in ("fingerprint", "created_at", "updated_at")} for a in acts]
+    public_acts = [{k: v for k, v in a.items() if k not in ("fingerprint", "created_at", "updated_at", "highlight")} for a in acts]
     for a in public_acts:      # el móvil descarga este fichero entero: la descripción completa está en la fuente
         text = a.get("description") or ""
         if len(text) > DESC_MAX:
