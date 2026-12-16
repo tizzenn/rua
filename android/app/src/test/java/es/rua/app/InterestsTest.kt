@@ -36,6 +36,23 @@ class InterestsTest {
         assertTrue(Interests(municipalities = setOf("Lugo")).matches(act(municipality = "LUGO")))
     }
 
+    @Test fun musicStyleTagsMatchPublishedActivityText() {
+        val rap = Interests(musicStyles = setOf("rap_hiphop"))
+        assertTrue(rap.matches(act(title = "Noche de Hip-Hop en Vigo")))
+        assertTrue(rap.matches(act(title = "Batalla de freestyle")))
+        assertFalse(rap.matches(act(title = "Festival de teatro")))
+        val rock = Interests(musicStyles = setOf("rock"))
+        assertTrue(rock.matches(act(title = "Rock en directo")))
+        assertFalse(rock.matches(act(title = "Popular festa")))
+    }
+
+    @Test fun multipleMusicStylesAreCombinedAsAlternatives() {
+        val interests = Interests(musicStyles = setOf("jazz", "flamenco_world"))
+        assertTrue(interests.matches(act(title = "Noche de jazz")))
+        assertTrue(interests.matches(act(title = "Festival flamenco")))
+        assertFalse(interests.matches(act(title = "Concierto pop")))
+    }
+
     @Test fun followedArtistsMatchEntityNamesWithoutRequiringMusicCategory() {
         val interests = Interests(followedArtists = setOf("Hard GZ", "Los Niños del Caminito"))
         assertTrue(interests.matches(act(title = "Concierto", cats = listOf("musica"), entities = listOf("Hard GZ"))))
