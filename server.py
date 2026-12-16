@@ -245,6 +245,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(200, {"events": events, "count": len(events), "legacy": True})
         if path == "/api/activities":
             activities = core.get_activities()
+            # highlight se calcula con el perfil privado del servidor; no se transmite al cliente.
+            for activity in activities:
+                activity.pop("highlight", None)
             return self.send_json(200, {"activities": activities, "count": len(activities)})
         if path == "/api/profile":
             # Compatibilidad con clientes antiguos: nunca revelar el perfil privado del servidor.
