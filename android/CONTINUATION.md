@@ -1,0 +1,97 @@
+# Continuación de Android — estado para Claude
+
+Fecha de referencia: 2026-12-16.
+Repositorio: https://github.com/tizzenn/rua
+Rama de trabajo: `android/geo-experience`
+Base: `main` en el commit `3b4ed3ac0f7875ecb2684df9dbd664b42011ca0b`.
+
+## Objetivo acordado con el usuario
+
+Continuar el cliente Android nativo de Rúa con estos cambios:
+
+1. Elegir como centro la ubicación actual o escribir cualquier ciudad/municipio; permitir también seleccionar municipios que ya aparecen en la agenda.
+2. Ajustar un radio en kilómetros con un deslizador.
+3. Mantener el aspecto oscuro, fondo negro y acento rojo; renovar el icono hacia un símbolo Material sencillo.
+4. Sacar los filtros, intereses y conmutadores de la pantalla principal y agruparlos en Ajustes.
+5. Compartir la agenda completa y compartir cada actividad.
+6. Añadir una actividad al calendario de Android.
+7. Explicar en la app qué se recoge, qué filtros se aplican y si hay artistas que aparecen siempre.
+
+## Cambios realizados en esta rama
+
+- `Geo.kt`: distancia de gran círculo (Haversine), geocodificación de municipio y lectura de ubicación del dispositivo.
+- `RuaApi.kt`: parseo opcional de `latitude` y `longitude` en cada actividad.
+- `MainActivity.kt`:
+  - bloque «Hasta dónde voy», centro por ubicación o ciudad escrita/seleccionada y radio 1–250 km;
+  - filtros de municipio/categoría, intereses y avisos en Ajustes;
+  - compartir agenda y evento mediante `ACTION_SEND`;
+  - añadir al calendario mediante `ACTION_INSERT`, sin permiso de calendario;
+  - pantalla «Qué busca Rúa» con explicación del comportamiento real del cliente;
+  - muestra la distancia aproximada en las fichas cuando existen coordenadas.
+- `Notifications.kt`: el trabajador periódico aplica el centro y el radio guardados, además de los intereses.
+- `AndroidManifest.xml`: permisos de ubicación aproximada y precisa. Se solicitan solo al pulsar «Mi ubicación».
+- `ic_rua.xml`: pin rojo sobre fondo negro.
+- `RuaApiTest.kt` y `GeoTest.kt`: cobertura de parseo de coordenadas y cálculo de distancias.
+- `android/app/build.gradle.kts`: versión 0.3.0 / versionCode 3.
+- `android/README.md` y README raíz actualizados.
+- `.github/workflows/android.yml`: tests Kotlin en PR y fallo bloqueante si no pasan.
+
+## Decisiones de producto que no se deben cambiar sin hablarlo con el usuario
+
+- La app Android no recolecta ni rastrea webs por su cuenta: consume la agenda Rúa configurada.
+- La agenda determina qué fuentes recoge. Android filtra el conjunto publicado.
+- No hay una lista fija/oculta de artistas que siempre aparezcan en Android. El cliente actual trabaja con las categorías que expone la API; el seguimiento nominal y los niveles avanzados «Sigues / Para ti / Por descubrir» son lógica del motor web y no deben anunciarse como implementados en Android.
+- El centro y el radio son preferencias locales del dispositivo.
+- Distancia en línea recta, no por carretera.
+- Las actividades sin coordenadas se mantienen visibles y se rotulan «Distancia no disponible»; no inventar una distancia ni descartarlas silenciosamente.
+- Compartir usa el selector nativo; calendario abre el formulario del proveedor de calendario, no escribe directamente y no requiere permisos de lectura/escritura.
+- La ubicación no se solicita al instalar ni al arrancar: solo cuando la persona pulsa el botón.
+
+## Validación pendiente (no declarar terminado aún)
+
+1. Esperar la comprobación de GitHub Actions en el PR:
+   - `gradle -p android testDebugUnitTest`
+   - `gradle -p android assembleDebug`
+2. Corregir todos los errores de Kotlin/Compose que aparezcan; no hacer los tests «informativos» ni ocultar fallos.
+3. Verificar que la API estática y la API Python publican realmente `latitude`/`longitude` en el JSON de actividades.
+4. Prueba en un Android físico:
+   - permiso de ubicación aproximada y precisa;
+   - ubicación sin proveedor activo y sin última ubicación conocida;
+   - geocodificación de un nombre ambiguo y de una ciudad que no aparece en los eventos;
+   - radio y distancias en fichas;
+   - actividad sin coordenadas;
+   - que el trabajador de avisos respete el radio guardado;
+   - compartir agenda/evento;
+   - apertura del calendario con fecha/hora y fin estimado de dos horas si no existe `ends_at`.
+5. Revisar la interfaz en pantalla pequeña: la fila de acciones de cada tarjeta puede necesitar pasar a dos líneas.
+6. Geocoder: ahora usa el primer resultado del proveedor del dispositivo y el locale del teléfono. Si se detectan ambigüedades, mejorar la desambiguación sin fijar Galicia/España en el código de una app que debe servir a otras instancias.
+7. Revisar si la localización guardada debe caducar tras cierto tiempo. No borrar el centro guardado sin una decisión explícita.
+
+## Comandos locales de validación
+
+Desde la raíz del repositorio:
+
+```bash
+gradle -p android testDebugUnitTest
+gradle -p android assembleDebug
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Para ver los cambios:
+```bash
+git switch android/geo-experience
+git pull
+git status --short
+```
+
+## Flujo Git
+
+- No empujar estos cambios a `main` directamente.
+- Mantener la rama `android/geo-experience`.
+- Abrir/usar un PR hacia `main`; el workflow Android ahora se ejecuta en `pull_request`.
+- No fusionar hasta tener CI verde y revisión funcional del APK. Cuando se valide, actualizar esta nota y el README.
+- No incluir base de datos, exportaciones personales ni archivos generados en el commit.
+
+## Nota importante sobre el punto donde quedó Claude
+
+El texto de continuidad de la sesión anterior terminaba justo cuando Claude estaba escribiendo pruebas de la lógica y la pantalla «qué se busca». La rama anterior de GitHub no contenía esos cambios Android: solo estaba integrada la revisión del motor web y el workflow corregido. Esta rama implementa ahora el primer corte de la experiencia Android; la compilación completa y la prueba en dispositivo siguen pendientes.
