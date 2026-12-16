@@ -28,7 +28,7 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
   - añadir al calendario mediante `ACTION_INSERT`, sin permiso de calendario;
   - pantalla «Qué busca Rúa» con explicación del comportamiento real del cliente;
   - muestra la distancia aproximada en las fichas cuando existen coordenadas.
-- `Notifications.kt`: el trabajador periódico aplica el centro y el radio guardados, además de los intereses.
+- `Notifications.kt`: el trabajador periódico aplica el centro y el radio guardados, además de los intereses. Si Android no concede permiso de notificaciones, no consume ni marca como conocidas las novedades; podrán avisarse cuando se conceda el permiso. Al importar ajustes, las notificaciones quedan desactivadas si falta el permiso del sistema.
 - `SettingsBackup.kt`: copia de ajustes versionada (`es.rua.settings`, v1), exportación/importación JSON con validación completa antes de guardar. Incluye URL de agenda, filtros, intereses, radio, centro y coordenadas; excluye historial/IDs de avisos y permisos del sistema.
 - `MainActivity.kt`: acciones EXPORTAR/IMPORTAR en Ajustes mediante Storage Access Framework (el usuario elige dónde leer/guardar); al importar se actualiza la interfaz y, si cambia la agenda, se reinicia la línea base de avisos.
 - `SettingsBackupTest.kt`: pruebas de formato, versión, radio, URL, coordenadas e intereses vacíos.
@@ -81,7 +81,7 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
    - geocodificación de un nombre ambiguo y de una ciudad que no aparece en los eventos;
    - radio y distancias en fichas;
    - actividad sin coordenadas;
-   - que el trabajador de avisos respete el radio guardado;
+   - que el trabajador de avisos respete el radio guardado y no consuma novedades sin permiso POST_NOTIFICATIONS;
    - compartir agenda/evento;
    - apertura del calendario con fecha/hora y fin estimado de dos horas si no existe `ends_at`.
 5. Revisar la interfaz en pantalla pequeña: la fila de acciones de cada tarjeta puede necesitar pasar a dos líneas.
