@@ -91,7 +91,6 @@ private fun RuaHome() {
         prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().toSet())) }
     var onlyInterests by remember { mutableStateOf(prefs.getBoolean("only_interests", false)) }
     var interestsOpen by remember { mutableStateOf(false) }
-    var profile by remember { mutableStateOf<RuaProfile?>(null) }
     var categoryNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val scope = rememberCoroutineScope()
     var backupStatus by remember { mutableStateOf<String?>(null) }
@@ -192,16 +191,13 @@ private fun RuaHome() {
             loading = true; error = null
             try {
                 val loaded = withContext(Dispatchers.IO) {
-                    Triple(RuaApi.activities(serverUrl), RuaApi.profile(serverUrl), RuaApi.categoryNames(serverUrl))
+                    Pair(RuaApi.activities(serverUrl), RuaApi.categoryNames(serverUrl))
                 }
-                activities = loaded.first; profile = loaded.second; categoryNames = loaded.third
-                val proposed = loaded.second
-                if (proposed != null && !prefs.getBoolean("interests_initialized", false)) {
-                    // Primera vez con esta agenda: se parte del perfil que propone (p. ej. el de ejemplo); cada persona lo cambia.
-                    val start = Activities.defaultInterests(proposed)
-                    saveInterests(start)
-                    onlyInterests = !proposed.showOthers && !start.isEmpty
-                    prefs.edit().putBoolean("interests_initialized", true).putBoolean("only_interests", onlyInterests).apply()
+                activities = loaded.first; categoryNames = loaded.second
+                // Una agenda remota nunca inicializa preferencias personales.
+                // La instalación empieza neutral; solo importación o elección local las modifica.
+                if (!prefs.getBoolean("interests_initialized", false)) {
+                    prefs.edit().putBoolean("interests_initialized", true).apply()
                 }
                 lastUpdated = java.time.LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm", Locale("es", "ES")))
             } catch (e: Exception) { error = e.message ?: "No se pudo conectar con Rúa." }
@@ -310,7 +306,7 @@ private fun RuaHome() {
         }
     }
 
-    if (interestsOpen) InterestsDialog(interests, categoryChoices, cities, profile,
+    if (interestsOpen) InterestsDialog(interests, categoryChoices, cities,
         onDismiss = { interestsOpen = false }, onSave = { saveInterests(it); interestsOpen = false })
 
     if (settingsOpen) SettingsDialog(serverUrl, notifications, filterCity, filterCategory, cities, categories, onlyInterests, backupStatus,
@@ -330,7 +326,7 @@ private fun RuaHome() {
                 // Otra agenda: sus temas y actividades no son los de la anterior (sin avisos falsos ni intereses ajenos).
                 prefs.edit().putBoolean("interests_initialized", false).putBoolean("baseline_initialized", false)
                     .remove("known_activity_ids").remove("interest_categories").remove("interest_municipalities").apply()
-                interests = Interests(); onlyInterests = false; profile = null
+                interests = Interests(); onlyInterests = false
             }
             serverUrl = newUrl
             prefs.edit().putString("server_url", serverUrl).apply()
@@ -512,7 +508,7 @@ private fun AboutSearchDialog(onDismiss: () -> Unit) {
 
 @Composable
 private fun InterestsDialog(
-    interests: Interests, categoryChoices: Map<String, String>, municipalities: List<String>, profile: RuaProfile?,
+    interests: Interests, categoryChoices: Map<String, String>, municipalities: List<String>,
     onDismiss: () -> Unit, onSave: (Interests) -> Unit
 ) {
     var cats by remember(interests) { mutableStateOf(interests.categories) }
@@ -522,11 +518,6 @@ private fun InterestsDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text("Elige lo que te interesa: saldrá primero y solo de eso recibirás avisos. Sin nada marcado se muestra y avisa de todo.", color = Muted, fontSize = 12.sp)
-                if (profile != null && (profile.notify.isNotEmpty() || profile.highlight.isNotEmpty())) {
-                    TextButton(onClick = { cats = Activities.defaultInterests(profile).categories; places = emptySet() }) {
-                        Text(if (profile.example) "USAR EL PERFIL DE EJEMPLO DE ESTA AGENDA" else "USAR EL PERFIL DE ESTA AGENDA", color = Accent, fontSize = 11.sp)
-                    }
-                }
                 Spacer(Modifier.height(8.dp))
                 Text("TEMAS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 if (categoryChoices.isEmpty()) Text("Todavía no hay temas disponibles.", color = Muted, fontSize = 12.sp)
