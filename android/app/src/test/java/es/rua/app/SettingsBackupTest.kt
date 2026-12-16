@@ -5,7 +5,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SettingsBackupTest {
-    private fun backup(settings: JSONObject = JSONObject(), version: Int = 2): String =
+    private fun backup(settings: JSONObject = JSONObject(), version: Int = 3): String =
         JSONObject().put("format", "es.rua.settings").put("version", version)
             .put("settings", settings).toString()
 
@@ -134,6 +134,7 @@ class SettingsBackupTest {
             .put("interest_categories", org.json.JSONArray())
             .put("interest_municipalities", org.json.JSONArray())
             .put("music_styles", org.json.JSONArray())
+            .put("followed_artists", org.json.JSONArray())
             .put("only_interests", true)))
         assertFalse(result.onlyInterests)
     }
