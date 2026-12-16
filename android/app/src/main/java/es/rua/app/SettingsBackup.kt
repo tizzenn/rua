@@ -59,8 +59,10 @@ object RuaSettingsBackup {
         require(root.optString("format") == "es.rua.settings") { "Este archivo no es una copia de ajustes de Rúa." }
         require(root.optInt("version", -1) == VERSION) { "Versión de copia no compatible." }
         val s = root.getJSONObject("settings")
-        val url = s.optString("server_url", "").trim()
-        require(url.isEmpty() || (url.startsWith("https://") && url.none { it.isWhitespace() })) { "La URL de la agenda debe ser HTTPS." }
+        val rawUrl = s.optString("server_url", "").trim()
+        val url = if (rawUrl.isEmpty()) "" else runCatching {
+            RuaApi.normalizeBaseUrl(rawUrl)
+        }.getOrElse { throw IllegalArgumentException("La URL de la agenda debe ser HTTPS y tener un servidor válido.") }
         val radius = s.optDouble("radius_km", 25.0)
         require(radius.isFinite() && radius in 1.0..250.0) { "El radio debe estar entre 1 y 250 km." }
         val mode = s.optString("anchor_mode", "city")
