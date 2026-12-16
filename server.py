@@ -20,7 +20,7 @@ SOURCE_TYPES = {"ics", "rss", "atom", "json", "jsonld", "tribe_api", "cultura_ap
 def ensure_config_files():
     """Inicializa el volumen de configuración sin sobrescribir decisiones del administrador."""
     core.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    for name in ("instance.json", "sources.json", "categories.json", "profile.json", "venues.json"):
+    for name in ("instance.json", "sources.json", "categories.json", "venues.json"):
         target = core.config_path(name)
         source = core.ROOT / name
         if not target.exists() and source.exists():
