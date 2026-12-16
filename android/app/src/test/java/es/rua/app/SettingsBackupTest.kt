@@ -50,6 +50,44 @@ class SettingsBackupTest {
         }
     }
 
+    @Test fun importsPreviousPrivateServerProfileArchive() {
+        val root = JSONObject()
+            .put("format", "es.rua.private-instance")
+            .put("version", 1)
+            .put("instance", JSONObject()
+                .put("municipalities", org.json.JSONArray(listOf("Town One", "Town Two"))))
+            .put("profile", JSONObject()
+                .put("highlight", org.json.JSONArray(listOf("rap")))
+                .put("notify", org.json.JSONArray(listOf("rap")))
+                .put("show_others", false)
+                .put("follow", org.json.JSONArray().put("Artist One")
+                    .put(JSONObject().put("name", "Band Two").put("aliases", org.json.JSONArray(listOf("B2")))))
+                .put("interests", JSONObject().put("rap", JSONObject()))
+                .put("reach", JSONObject().put("anchors", org.json.JSONArray()
+                    .put(JSONObject().put("place", "Town One").put("km", 25))
+                    .put(JSONObject().put("place", "Town Two").put("km", 40)))))
+        val result = RuaSettingsBackup.parse(root.toString())
+        assertTrue(result.preserveServerUrl)
+        assertFalse(result.includesNotifications)
+        assertEquals(setOf("rap"), result.categories)
+        assertEquals(setOf("Artist One", "Band Two", "B2"), result.followedArtists)
+        assertEquals("Town One", result.anchorCity)
+        assertEquals(25f, result.radiusKm)
+        assertTrue(result.onlyInterests)
+        assertNotNull(result.migrationNotice)
+    }
+
+    @Test fun privateProfileImportPreservesExistingAgendaAndNotificationChoice() {
+        val root = JSONObject()
+            .put("format", "es.rua.private-instance").put("version", 1)
+            .put("instance", JSONObject())
+            .put("profile", JSONObject())
+        val result = RuaSettingsBackup.parse(root.toString())
+        assertTrue(result.preserveServerUrl)
+        assertFalse(result.includesNotifications)
+        assertTrue(result.followedArtists.isEmpty())
+    }
+
     @Test fun rejectsUnknownFormatVersion() {
         val json = JSONObject(backup(validSettings())).put("version", 99).toString()
         assertThrows(IllegalArgumentException::class.java) { RuaSettingsBackup.parse(json) }
