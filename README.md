@@ -260,9 +260,13 @@ Muestra los primeros elementos crudos, cuántos se aceptan o descartan y por qu�
 perfil destaca.
 
 ## Pruebas
+
 ```bash
-python -m unittest discover -s tests
+python -m compileall -q .
+python -m unittest discover -s tests -v
 ```
+
+GitHub Actions ejecuta estas comprobaciones en cada pull request hacia `main`/`master` y en cada push a esas ramas (`.github/workflows/python-tests.yml`). El workflow de publicación mantiene su propia ejecución operativa; las pruebas no dependen de recolectar webs externas.
 
 ## Vigilancia de fuentes y revisión de lo inferido
 **Fuentes que fallan en silencio.** Una web que cambia de formato suele devolver 0 elementos sin dar error. Una ejecución
@@ -296,6 +300,8 @@ No hace falta ningún servidor ni dejar el PC encendido. El workflow `.github/wo
 **Qué publica:** `index.html` (lista con buscador y filtros, lo destacado por el perfil arriba), `feed.xml` (RSS de lo
 destacado), `activities.json`, `profile.json`, `categories.json`, `status.json` y copias sin extensión en `api/activities`,
 `api/profile`, etc., por si un cliente espera las mismas rutas que el servidor. Los JSON no llevan huellas internas, errores ni URLs de fuentes.
+
+**Privacidad del perfil:** en esta modalidad, `profile.json` es público e incluye los nombres de artistas seguidos y las anclas/radios geográficos configurados. `activities.json` también publica los niveles de relevancia (`tier`), los motivos (`why`) y las coordenadas/distancias calculadas para las actividades. Son datos de la agenda que administra la instancia, no datos de visitantes, pero pueden revelar gustos y zonas habituales. No publiques una configuración personal en un repositorio público si no quieres hacer visibles esos datos; una opción de exportación privada/anonimizada queda como mejora pendiente.
 
 **Puesta en marcha (una sola vez):**
 1. Sube el código a `main` (el workflow programado solo corre desde la rama principal).
