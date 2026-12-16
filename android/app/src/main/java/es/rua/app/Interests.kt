@@ -20,7 +20,28 @@ object Activities {
     fun key(a: RuaActivity): String =
         "${a.title.trim().lowercase()}|${a.municipality.trim().lowercase()}|${a.startsAt.take(10)}"
 
-    /** Lo único que merece un aviso: nuevo desde la última vez, de tu interés y no cancelado. */
+    /** Estado normalizado para detectar cambios sin avisar por cambios menores de descripción. */
+    fun statusFingerprint(activity: RuaActivity): String = activity.status.trim().lowercase().ifBlank { "unknown" }
+
+    data class Notice(val activity: RuaActivity, val statusChanged: Boolean)
+
+    /**
+     * Devuelve novedades y cambios de estado de actividades que encajan con los intereses.
+     * Las cancelaciones también se notifican: son un cambio importante, no deben desaparecer en silencio.
+     */
+    fun notices(activities: List<RuaActivity>, knownStates: Map<String, String>, interests: Interests): List<Notice> =
+        activities.mapNotNull { activity ->
+            if (!interests.matches(activity)) return@mapNotNull null
+            val previous = knownStates[key(activity)]
+            val current = statusFingerprint(activity)
+            when {
+                previous == null -> Notice(activity, statusChanged = false)
+                previous != current -> Notice(activity, statusChanged = true)
+                else -> null
+            }
+        }
+
+    /** Compatibilidad con la API anterior, usada por tests/consumidores que solo guardan claves. */
     fun notifiable(activities: List<RuaActivity>, known: Set<String>, interests: Interests): List<RuaActivity> =
         activities.filter { key(it) !in known && !it.status.equals("cancelled", ignoreCase = true) && interests.matches(it) }
 
