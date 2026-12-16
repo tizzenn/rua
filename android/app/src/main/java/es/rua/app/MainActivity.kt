@@ -388,10 +388,6 @@ private fun ActivityCard(activity: RuaActivity, starred: Boolean = false, agenda
                 val km = Geo.distanceKm(activity.latitude, activity.longitude, anchor.latitude, anchor.longitude)
                 Text(km?.let { "${it.toInt()} km desde ${anchor.label}" } ?: "Distancia no disponible", color = Muted, fontSize = 10.sp)
             }
-            if (anchor != null) {
-                val km = Geo.distanceKm(activity.latitude, activity.longitude, anchor.latitude, anchor.longitude)
-                Text(km?.let { "${it.toInt()} km desde ${anchor.label}" } ?: "Distancia no disponible", color = Muted, fontSize = 10.sp)
-            }
             if (activity.categories.isNotEmpty()) {
                 Spacer(Modifier.height(9.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { activity.categories.take(3).forEach { AssistChip(onClick = {}, label = { Text(it, fontSize = 10.sp) }, enabled = false) } }
