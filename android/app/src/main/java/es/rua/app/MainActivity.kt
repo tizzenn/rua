@@ -88,7 +88,8 @@ private fun RuaHome() {
     var settingsOpen by remember { mutableStateOf(serverUrl.isBlank()) }
     var interests by remember { mutableStateOf(Interests(
         prefs.getStringSet("interest_categories", emptySet()).orEmpty().toSet(),
-        prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().toSet())) }
+        prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().toSet(),
+        prefs.getStringSet("interest_artists", emptySet()).orEmpty().toSet())) }
     var onlyInterests by remember { mutableStateOf(prefs.getBoolean("only_interests", false)) }
     var interestsOpen by remember { mutableStateOf(false) }
     var categoryNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -125,7 +126,7 @@ private fun RuaHome() {
                 anchor = imported.anchorLat?.toDoubleOrNull()?.let { lat ->
                     imported.anchorLon?.toDoubleOrNull()?.let { lon -> GeoAnchor(imported.anchorLabel.ifBlank { "Centro" }, lat, lon) }
                 }
-                interests = Interests(imported.categories, imported.municipalities)
+                interests = Interests(imported.categories, imported.municipalities, imported.followedArtists)
                 onlyInterests = imported.onlyInterests
                 if (sourceChanged) {
                     prefs.edit().putBoolean("interests_initialized", true).putBoolean("baseline_initialized", false)
@@ -180,7 +181,9 @@ private fun RuaHome() {
 
     fun saveInterests(value: Interests) {
         interests = value
-        prefs.edit().putStringSet("interest_categories", value.categories).putStringSet("interest_municipalities", value.municipalities).apply()
+        prefs.edit().putStringSet("interest_categories", value.categories)
+            .putStringSet("interest_municipalities", value.municipalities)
+            .putStringSet("interest_artists", value.followedArtists).apply()
         if (value.isEmpty && onlyInterests) { onlyInterests = false; prefs.edit().putBoolean("only_interests", false).apply() }
     }
 
@@ -324,7 +327,7 @@ private fun RuaHome() {
             if (newUrl != serverUrl) {
                 // Otra agenda: sus temas y actividades no son los de la anterior (sin avisos falsos ni intereses ajenos).
                 prefs.edit().putBoolean("interests_initialized", false).putBoolean("baseline_initialized", false)
-                    .remove("known_activity_ids").remove("interest_categories").remove("interest_municipalities").apply()
+                    .remove("known_activity_ids").remove("interest_categories").remove("interest_municipalities").remove("interest_artists").apply()
                 interests = Interests(); onlyInterests = false
             }
             serverUrl = newUrl
@@ -476,7 +479,7 @@ private fun SettingsDialog(current: String, notifications: Boolean, selectedCity
                     OutlinedButton(onClick = onImportSettings, modifier = Modifier.weight(1f)) { Text("IMPORTAR") }
                 }
                 if (backupStatus != null) Text(backupStatus, color = Muted, fontSize = 11.sp)
-                Text("La copia incluye la URL de agenda, filtros, intereses, radio y centro geográfico (también sus coordenadas). Guárdala en un lugar privado. No incluye historial de avisos ni permisos del sistema.", color = Muted, fontSize = 11.sp)
+                Text("La copia incluye la URL de agenda, filtros, categorías, municipios, artistas favoritos, radio y centro geográfico (también sus coordenadas). Guárdala en un lugar privado. No incluye historial de avisos ni permisos del sistema.", color = Muted, fontSize = 11.sp)
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = onAbout) { Text("¿QUÉ BUSCA RÚA Y CÓMO FILTRA?", color = Accent) }
             }
@@ -499,9 +502,9 @@ private fun AboutSearchDialog(onDismiss: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Text("3. Lugar: el radio se calcula en línea recta desde tu ubicación o desde la ciudad elegida, usando las coordenadas que publique la actividad. Los eventos sin coordenadas se mantienen visibles porque no se puede medir su distancia.", color = Muted, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
-            Text("4. Filtros: municipio y categoría restringen la lista. Mis intereses ordena y puede limitar resultados; los avisos respetan esos intereses. Sin intereses elegidos, no se presupone ningún gusto.", color = Muted, fontSize = 12.sp)
+            Text("4. Filtros: municipio restringe la lista. Puedes seguir artistas o elegir categorías; cualquiera de esas preferencias hace que sus eventos aparezcan primero y puedan generar avisos. Sin preferencias elegidas, no se presupone ningún gusto.", color = Muted, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
-            Text("No hay una lista oculta de artistas que siempre aparezcan. Los artistas seguidos y el descubrimiento avanzado pertenecen al motor web; esta versión Android muestra los datos y categorías que expone la agenda.", color = Muted, fontSize = 12.sp)
+            Text("Los artistas favoritos se comparan con los nombres de entidades que publica la agenda. Rúa no busca artistas por su cuenta ni envía esta lista al servidor.", color = Muted, fontSize = 12.sp)
         } }, confirmButton = { TextButton(onClick = onDismiss) { Text("ENTENDIDO", color = Accent) } }, containerColor = SurfaceDark)
 }
 
@@ -512,6 +515,7 @@ private fun InterestsDialog(
 ) {
     var cats by remember(interests) { mutableStateOf(interests.categories) }
     var places by remember(interests) { mutableStateOf(interests.municipalities) }
+    var artists by remember(interests) { mutableStateOf(interests.followedArtists.joinToString(", ")) }
     AlertDialog(onDismissRequest = onDismiss,
         title = { Text("Mis intereses") },
         text = {
@@ -524,6 +528,17 @@ private fun InterestsDialog(
                     CheckRow(entry.value, entry.key in cats) { on -> cats = if (on) cats + entry.key else cats - entry.key }
                 }
                 Spacer(Modifier.height(8.dp))
+                Text("ARTISTAS Y GRUPOS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                OutlinedTextField(
+                    value = artists,
+                    onValueChange = { artists = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Favoritos separados por comas") },
+                    placeholder = { Text("Nombre de artista, grupo…") },
+                    minLines = 2
+                )
+                Text("Se comparan con las entidades de cada actividad. Esta lista permanece en el móvil.", color = Muted, fontSize = 11.sp)
+                Spacer(Modifier.height(8.dp))
                 Text("LUGARES", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 if (municipalities.isEmpty()) Text("Todavía no hay lugares disponibles.", color = Muted, fontSize = 12.sp)
                 municipalities.forEach { place ->
@@ -531,8 +546,11 @@ private fun InterestsDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(Interests(cats, places)) }) { Text("GUARDAR", color = Accent) } },
-        dismissButton = { TextButton(onClick = { cats = emptySet(); places = emptySet() }) { Text("LIMPIAR") } },
+        confirmButton = { TextButton(onClick = {
+            val followed = artists.split(",", "\n").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+            onSave(Interests(cats, places, followed))
+        }) { Text("GUARDAR", color = Accent) } },
+        dismissButton = { TextButton(onClick = { cats = emptySet(); places = emptySet(); artists = "" }) { Text("LIMPIAR") } },
         containerColor = SurfaceDark)
 }
 
