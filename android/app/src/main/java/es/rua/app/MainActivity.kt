@@ -314,7 +314,8 @@ private fun RuaHome() {
     }
 
     if (interestsOpen) InterestsDialog(interests, categoryChoices, cities,
-        onDismiss = { interestsOpen = false }, onSave = { saveInterests(it); interestsOpen = false })
+        onDismiss = { interestsOpen = false; settingsOpen = true },
+        onSave = { saveInterests(it); interestsOpen = false; settingsOpen = true })
 
     if (settingsOpen) SettingsDialog(serverUrl, notifications, filterCity, filterCategory, cities, categories, onlyInterests, backupStatus,
         onDismiss = { settingsOpen = false }, onEditInterests = { settingsOpen = false; interestsOpen = true },
