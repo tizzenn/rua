@@ -22,6 +22,16 @@ internal fun isRecentLocation(locationTimeMillis: Long, nowMillis: Long): Boolea
     return age in 0..MAX_LAST_LOCATION_AGE_MS
 }
 
+/** Coarse-only permission must never select GPS, which requires fine location. */
+internal fun allowedLocationProviders(fine: Boolean, available: List<String>): List<String> {
+    val preferred = if (fine) {
+        listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+    } else {
+        listOf(LocationManager.NETWORK_PROVIDER)
+    }
+    return preferred.filter { it in available }
+}
+
 object Geo {
     fun distanceKm(aLat: Double?, aLon: Double?, bLat: Double, bLon: Double): Double? {
         if (aLat == null || aLon == null) return null
@@ -61,8 +71,9 @@ object Geo {
 
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val providers = runCatching { manager.getProviders(true) }.getOrDefault(emptyList())
+        val permittedProviders = allowedLocationProviders(fine, providers)
         val now = System.currentTimeMillis()
-        val recent = providers.mapNotNull { provider ->
+        val recent = permittedProviders.mapNotNull { provider ->
             runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
         }.filter { isRecentLocation(it.time, now) }.maxByOrNull { it.time }
 
@@ -71,9 +82,7 @@ object Geo {
             return
         }
 
-        val provider = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
-            .firstOrNull { it in providers }
-            ?: providers.firstOrNull()
+        val provider = permittedProviders.firstOrNull()
         if (provider == null) {
             onResult(null)
             return
