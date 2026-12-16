@@ -1,23 +1,24 @@
 # Continuación de Android — estado para Claude
 
-Fecha de referencia: 2026-12-16.
+Fecha de referencia: 2026-12-17.
 Repositorio: https://github.com/tizzenn/rua
-Rama de trabajo: `privacy/local-profile-and-backup`
-PR: https://github.com/tizzenn/rua/pull/10
-Base: `main` en el commit `671c29d9b3fcbd6e644df7a0a463fce624625ed3`.
+Rama integrada: `main`.
+PR de privacidad y configuración: [#11](https://github.com/tizzenn/rua/pull/11), fusionada.
+Commit de merge: `aaa53654b9662d8c22c2263494a62ce8f6729d80`.
 
 
 ## Estado consolidado actual — 2026-12-17 (prioritario sobre notas históricas inferiores)
 
-- Rama: `privacy/local-profile-and-backup`.
-- PR activa: [#11](https://github.com/tizzenn/rua/pull/11), hacia `main`. No fusionada.
-- Commit de código funcional validado: `7c0e6e818cd14fab75429251b6691693f1eec034` (los commits posteriores de esta revisión solo actualizan documentación).
-- CI de ese commit: Python tests y Rúa Android APK completados correctamente. El job Android ejecuta tests Kotlin y compila APK debug y release sin firma.
-- El test `tests/test_collector_config.py` comprueba tanto la selección de la plantilla versionada cuando falta configuración privada como la prioridad de una configuración privada existente; además ejecuta `collector.run(dry=True)` con las descargas simuladas.
-- `collector.py` usa `instance-config/<nombre>` si existe y, en caso contrario, el archivo versionado en la raíz. La misma resolución se usa en los puntos de carga de configuración del recolector.
-- El workflow `.github/workflows/rua-agenda.yml` tiene `workflow_dispatch`, pero su ejecución modifica la release `rua-state` y publica GitHub Pages. No se ha ejecutado manualmente desde la rama de trabajo: hacerlo contra el estado real podría alterar la agenda publicada y la base de datos persistente. El push de los cambios a `main` activará el workflow por las rutas vigiladas; revisar el resultado de ese despliegue tras integrar.
-- El último cambio de código Android y el flujo de importación/exportación v3 pasan CI, pero no se ha verificado físicamente en un móvil la importación/restauración de estilos y artistas en esta revisión. La prueba Android física confirmada por el usuario corresponde a la versión anterior del trabajo, no debe extrapolarse a los cambios posteriores.
-- No declarar terminada la preparación de publicación ni fusionar hasta revisar el despliegue real y cerrar la validación funcional pendiente en dispositivo.
+- La PR #11 está fusionada en `main`: https://github.com/tizzenn/rua/pull/11.
+- Commit de merge: `aaa53654b9662d8c22c2263494a62ce8f6729d80`.
+- CI del commit integrado: Python tests y Rúa Android APK completados correctamente. Android ejecutó tests Kotlin y compiló APK debug y release sin firma.
+- El despliegue real posterior a la fusión terminó correctamente: [workflow de agenda](https://github.com/tizzenn/rua/actions/runs/49933985003). Restauró la release `rua-state`, pasó los tests Python, ejecutó el recolector, aplicó `review.json`, generó el sitio, guardó el estado, subió el artefacto de Pages y completó `deploy-pages`.
+- La corrección de `collector.py` para usar la configuración privada si existe y la plantilla versionada como fallback queda validada en una ejecución real de publicación, no solo en tests.
+- El artefacto Android de CI está disponible en [run Android](https://github.com/tizzenn/rua/actions/runs/49933985185), artefacto `rua-android-apks`: contiene APK debug y APK release sin firmar.
+- Sigue pendiente una prueba física en Android de importación/restauración de ajustes v3, persistencia tras actualizar y comportamiento de notificaciones filtradas por artista/estilo. CI no sustituye esa prueba.
+- No declarar terminada la preparación F-Droid: faltan revisión de dependencias/licencias, prueba en dispositivo, fijar una versión estable/tag y completar metadatos/builds de fdroiddata.
+- Las notas inferiores que mencionan PR #10/#11 abiertas, ramas de trabajo, CI pendiente o versiones antiguas de backup son contexto histórico; este bloque describe el estado vigente.
+
 
 
 ## Objetivo acordado con el usuario
