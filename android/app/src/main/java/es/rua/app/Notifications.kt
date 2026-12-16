@@ -78,7 +78,7 @@ class RuaSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             val radius = prefs.getFloat("radius_km", 25f).toDouble()
             val notices = Activities.notices(activities, previousStates, interests).filter { notice ->
                 if (anchorLat == null || anchorLon == null) true
-                else Geo.distanceKm(notice.activity.latitude, notice.activity.longitude, anchorLat, anchorLon)?.let { it <= radius } != false
+                else Geo.withinRadius(notice.activity.latitude, notice.activity.longitude, anchorLat, anchorLon, radius)
             }
 
             // El permiso puede revocarse mientras se descarga la agenda. En ese caso no avanzamos el estado.
