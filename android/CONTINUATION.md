@@ -6,6 +6,20 @@ Rama de trabajo: `privacy/local-profile-and-backup`
 PR: https://github.com/tizzenn/rua/pull/10
 Base: `main` en el commit `671c29d9b3fcbd6e644df7a0a463fce624625ed3`.
 
+
+## Estado consolidado actual — 2026-12-17 (prioritario sobre notas históricas inferiores)
+
+- Rama: `privacy/local-profile-and-backup`.
+- PR activa: [#11](https://github.com/tizzenn/rua/pull/11), hacia `main`. No fusionada.
+- Último commit: `7c0e6e818cd14fab75429251b6691693f1eec034`.
+- CI de ese commit: Python tests y Rúa Android APK completados correctamente. El job Android ejecuta tests Kotlin y compila APK debug y release sin firma.
+- El test `tests/test_collector_config.py` comprueba tanto la selección de la plantilla versionada cuando falta configuración privada como la prioridad de una configuración privada existente; además ejecuta `collector.run(dry=True)` con las descargas simuladas.
+- `collector.py` usa `instance-config/<nombre>` si existe y, en caso contrario, el archivo versionado en la raíz. La misma resolución se usa en los puntos de carga de configuración del recolector.
+- El workflow `.github/workflows/rua-agenda.yml` tiene `workflow_dispatch`, pero su ejecución modifica la release `rua-state` y publica GitHub Pages. No se ha ejecutado manualmente desde la rama de trabajo: hacerlo contra el estado real podría alterar la agenda publicada y la base de datos persistente. El push de los cambios a `main` activará el workflow por las rutas vigiladas; revisar el resultado de ese despliegue tras integrar.
+- El último cambio de código Android y el flujo de importación/exportación v3 pasan CI, pero no se ha verificado físicamente en un móvil la importación/restauración de estilos y artistas en esta revisión. La prueba Android física confirmada por el usuario corresponde a la versión anterior del trabajo, no debe extrapolarse a los cambios posteriores.
+- No declarar terminada la preparación de publicación ni fusionar hasta revisar el despliegue real y cerrar la validación funcional pendiente en dispositivo.
+
+
 ## Objetivo acordado con el usuario
 
 Continuar el cliente Android nativo de Rúa con estos cambios:
