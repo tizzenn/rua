@@ -3,6 +3,8 @@ name: Rúa Android APK
 on:
   push:
     branches: [main, master]
+  pull_request:
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
@@ -42,8 +44,7 @@ jobs:
           curl -fIL --retry 3 https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom
           curl -fIL --retry 3 https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom
 ##
-      - name: "Pruebas unitarias (informativo: no bloquea el APK)"
-        continue-on-error: true
+      - name: Pruebas unitarias Kotlin
         run: gradle -p android testDebugUnitTest
 
       - name: Compilar APK
