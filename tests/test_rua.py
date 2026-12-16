@@ -257,6 +257,9 @@ class TestRunAndNotify(Base):
         base = f"http://127.0.0.1:{self.api.server_port}"
         prof = json.loads(urllib.request.urlopen(base + "/api/profile").read())
         self.assertEqual((prof["highlight"], prof["notify"], prof["show_others"]), ([], [], True))
+        instance = json.loads(urllib.request.urlopen(base + "/api/instance").read())
+        self.assertNotIn("municipalities", instance)
+        self.assertNotIn("default_radius_km", instance)
         acts = json.loads(urllib.request.urlopen(base + "/api/activities").read())["activities"]
         self.assertTrue(all("highlight" not in a and "notified_at" not in a for a in acts))
 
