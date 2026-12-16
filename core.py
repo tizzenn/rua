@@ -82,8 +82,12 @@ def get_profile():
     """Perfil de intereses de la instancia (profile.json). Sin fichero: agenda neutra, sin destacados ni avisos.
     El perfil incluido (rap en Galicia) es solo un ejemplo: se sustituye o se borra sin tocar el código."""
     import json
-    defaults = {"name": "", "highlight": [], "notify": [], "show_others": True, "example": False, "interests": {}, "category_rules": {},
-                "follow": [], "notify_tiers": ["followed", "affine"], "discover": {"category": "musica", "min_events": 3, "min_share": 0.3}, "reach": None}
+    neutral_path = ROOT / "presets" / "neutral.json"
+    neutral = json.loads(neutral_path.read_text(encoding="utf-8")) if neutral_path.exists() else {}
+    defaults = {"name": "", "highlight": [], "notify": [], "show_others": True, "example": False, "interests": {},
+                "category_rules": neutral.get("category_rules", {}), "follow": [],
+                "notify_tiers": ["followed", "affine"],
+                "discover": {"category": "musica", "min_events": 3, "min_share": 0.3}, "reach": None}
     # El perfil es configuración privada de la instancia. Nunca se busca en el
     # árbol del código: una instalación limpia comienza sin preferencias.
     path = config_path("profile.json")
