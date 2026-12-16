@@ -70,6 +70,18 @@ class InterestsTest {
         assertEquals(listOf(true, false), notices.map { it.statusChanged })
     }
 
+    @Test fun followedArtistPreferencesAreUsedForNewActivityNotices() {
+        val known = act(id = "1", title = "Ya vista", entities = listOf("Hard GZ"))
+        val fresh = act(id = "2", title = "Hard GZ en directo", entities = listOf("Hard GZ"))
+        val unrelated = act(id = "3", title = "Otro", entities = listOf("Otro artista"))
+        val notices = Activities.notices(
+            listOf(known, fresh, unrelated),
+            mapOf(Activities.key(known) to Activities.statusFingerprint(known)),
+            Interests(followedArtists = setOf("Hard GZ"))
+        )
+        assertEquals(listOf("Hard GZ en directo"), notices.map { it.activity.title })
+    }
+
     @Test fun statusComparisonIgnoresWhitespaceAndCase() {
         val event = act(status = " Scheduled ")
         assertTrue(Activities.notices(listOf(event), mapOf(Activities.key(event) to "scheduled"), Interests()).isEmpty())
