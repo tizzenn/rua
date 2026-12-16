@@ -23,14 +23,16 @@ class SettingsBackupTest {
         .put("interest_categories", org.json.JSONArray(listOf("rap", "rock")))
         .put("interest_municipalities", org.json.JSONArray(listOf("Ourense", "Vigo")))
         .put("followed_artists", org.json.JSONArray(listOf("Hard GZ", "Los Niños del Caminito")))
+        .put("music_styles", org.json.JSONArray(listOf("rap_hiphop", "rock")))
         .put("only_interests", true)
 
     @Test fun importsAllPortableSettings() {
         val result = RuaSettingsBackup.parse(backup(validSettings()))
         assertEquals("https://example.org", result.serverUrl)
         assertEquals(42.5f, result.radiusKm)
-        assertEquals(setOf("rap", "rock"), result.categories)
-        assertEquals(setOf("Ourense", "Vigo"), result.municipalities)
+        assertTrue(result.categories.isEmpty())
+        assertTrue(result.municipalities.isEmpty())
+        assertEquals(setOf("rap_hiphop", "rock"), result.musicStyles)
         assertEquals(setOf("Hard GZ", "Los Niños del Caminito"), result.followedArtists)
         assertEquals("42.3358", result.anchorLat)
         assertTrue(result.notifications)
@@ -41,7 +43,8 @@ class SettingsBackupTest {
         val oldSettings = JSONObject(validSettings().toString()).apply { remove("followed_artists") }
         val result = RuaSettingsBackup.parse(backup(oldSettings, version = 1))
         assertTrue(result.followedArtists.isEmpty())
-        assertEquals(setOf("rap", "rock"), result.categories)
+        assertTrue(result.categories.isEmpty())
+        assertTrue(result.musicStyles.isEmpty())
     }
 
     @Test fun rejectsTooManyOrBlankFollowedArtists() {
@@ -69,7 +72,8 @@ class SettingsBackupTest {
         val result = RuaSettingsBackup.parse(root.toString())
         assertTrue(result.preserveServerUrl)
         assertFalse(result.includesNotifications)
-        assertEquals(setOf("rap"), result.categories)
+        assertTrue(result.categories.isEmpty())
+        assertEquals(setOf("rap_hiphop"), result.musicStyles)
         assertEquals(setOf("Artist One", "Band Two", "B2"), result.followedArtists)
         assertEquals("Town One", result.anchorCity)
         assertEquals(25f, result.radiusKm)
@@ -129,6 +133,7 @@ class SettingsBackupTest {
         val result = RuaSettingsBackup.parse(backup(validSettings()
             .put("interest_categories", org.json.JSONArray())
             .put("interest_municipalities", org.json.JSONArray())
+            .put("music_styles", org.json.JSONArray())
             .put("only_interests", true)))
         assertFalse(result.onlyInterests)
     }
