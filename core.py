@@ -50,7 +50,7 @@ def get_instance_config():
     path = config_path("instance.json")
     defaults = {
         "name": "Rúa", "description": "Agenda local abierta y autogestionada",
-        "geographic_mode": "local", "municipalities": [], "default_radius_km": 25,
+        "geographic_mode": "unrestricted", "municipalities": [], "default_radius_km": 25,
         "timezone": "Europe/Madrid", "allow_public_registration": False,
         "federation_enabled": False, "municipality_aliases": {}, "provinces": [],
     }
@@ -373,10 +373,8 @@ def validate_event(data):
         if not isinstance(data.get(key), str) or not data[key].strip():
             raise ValueError(f"Falta el campo obligatorio: {key}")
     ev = {k: str(data.get(k) or "").strip() for k in FIELDS}
-    if ev["city"] not in CITIES:
-        raise ValueError("Ciudad no permitida. Solo Ourense, Vigo o Santiago de Compostela.")
-    if ev["style"] not in STYLES:
-        raise ValueError("Estilo no permitido.")
+    # La compatibilidad con el formato musical heredado no impone ciudades ni géneros
+    # codificados: cada instancia decide sus límites mediante su configuración.
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", ev["date"]):
         raise ValueError("La fecha debe tener formato YYYY-MM-DD.")
     date.fromisoformat(ev["date"])
@@ -495,10 +493,10 @@ def rss_feed():
             f"<pubDate>{_rfc822(e['created_at'])}</pubDate></item>")
     return ('<?xml version="1.0" encoding="UTF-8"?>'
             '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
-            "<title>Rúa — Rap en Galicia</title>"
+            "<title>Rúa — agenda</title>"
             f"<link>{html.escape(BASE_URL)}/</link>"
             f'<atom:link href="{html.escape(BASE_URL)}/feed.xml" rel="self" type="application/rss+xml"/>'
-            "<description>Rap, trap, drill y underground en Ourense, Vigo y Santiago de Compostela.</description>"
+            "<description>Novedades de la agenda Rúa.</description>"
             "<language>es</language>"
             f"<lastBuildDate>{format_datetime(datetime.now(timezone.utc))}</lastBuildDate>"
             f"{''.join(items)}</channel></rss>")
