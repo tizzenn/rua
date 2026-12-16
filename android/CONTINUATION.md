@@ -10,8 +10,8 @@ Base: `main` en el commit `671c29d9b3fcbd6e644df7a0a463fce624625ed3`.
 
 Continuar el cliente Android nativo de Rúa con estos cambios:
 
-1. Elegir como centro la ubicación actual o escribir cualquier ciudad/municipio; permitir también seleccionar municipios que ya aparecen en la agenda.
-2. Ajustar un radio en kilómetros con un deslizador.
+1. Elegir como centro la ubicación actual o escribir cualquier ciudad/municipio.
+2. Ajustar un radio en kilómetros con un deslizador; el centro + radio es el único sistema de proximidad personal. El filtro rápido de municipio solo filtra el municipio del evento y no crea una lista de municipios favoritos.
 3. Mantener el aspecto oscuro, fondo negro y acento rojo; renovar el icono hacia un símbolo Material sencillo.
 4. Sacar los filtros, intereses y conmutadores de la pantalla principal y agruparlos en Ajustes.
 5. Compartir la agenda completa y compartir cada actividad.
@@ -132,3 +132,13 @@ El texto de continuidad de la sesión anterior terminaba justo cuando Claude est
 - El editor devuelve a Ajustes al guardar o cerrar. Las preferencias siguen en SharedPreferences privadas y los botones de copia siguen usando el selector de documentos de Android.
 - Los municipios elegidos en este editor son filtros de actividades por municipio; no deben confundirse con los centros geográficos de viaje. Android sigue teniendo un único centro geográfico y un radio global. La importación del antiguo perfil del servidor restaura el primer centro; los demás centros, temporadas y modos avanzados siguen en el JSON original.
 - Validación pendiente: volver a ejecutar CI sobre el commit más reciente y probar visualmente en dispositivo la pantalla completa, añadir/quitar favoritos y municipios, y el retorno del editor a Ajustes. No declarar prueba física completada hasta realizarla.
+
+
+## Preferencias musicales y directorio local — 2026-12-16
+
+- Se simplifica la ubicación personal: centro geográfico + radio. Se retira la selección de ayuntamientos como interés independiente; el filtro rápido de municipio del evento sigue disponible.
+- El editor musical ofrece 20 etiquetas combinables: Rap/Hip-hop, Trap/Drill, Reggaetón/Urbano latino, Pop, Indie/Alternativo, Rock, Metal, Punk/Hardcore, Electrónica/Techno, House, Drum & Bass/Breakbeat, Ambient/Experimental, Jazz, Blues/Soul, Funk/Disco, R&B/Neo-soul, Folk/Tradicional, Cantautor, Clásica/Ópera y Flamenco/Fusión.
+- Las etiquetas se comparan localmente con título, descripción, categorías y category_ids publicados por la agenda. Es una heurística textual; no se consulta un catálogo musical remoto ni se garantiza clasificar una actividad si la fuente no aporta esas palabras.
+- Directorio de artistas y grupos manual: añadir, buscar, editar y quitar nombres libremente. No se valida contra una base externa ni se impide guardar artistas locales o poco conocidos. Los favoritos se comparan con entities[].name publicado por la agenda.
+- Backup actualizado a es.rua.settings v3 con music_styles. Sigue aceptando v1/v2; las antiguas selecciones de municipios/categorías dejan de aplicarse y no se importan como preferencias actuales. La migración privada anterior conserva artistas y traduce el interés antiguo «rap» a la etiqueta Rap/Hip-hop.
+- Pruebas nuevas para coincidencia de estilos y compatibilidad de copias antiguas. CI pendiente para el último commit; después probar visualmente en dispositivo la edición/guardado, el filtro y la importación/exportación v3.
