@@ -2,7 +2,7 @@
 
 Agenda local abierta, generalista y autogestionada. La aplicación musical de v3.3 se conserva como módulo heredado mientras se incorpora un modelo universal de actividades, categorías, entidades, lugares y fuentes.
 
-La primera instancia mantiene Ourense, Vigo y Santiago de Compostela en `instance.json`, pero el ámbito ya no está codificado en el núcleo generalista: cada instalación define sus municipios y radio en su propia configuración. Las rutas y validaciones heredadas de música siguen conservando compatibilidad con la v3.3.
+Las preferencias de cada instancia viven fuera del código, en `RUA_CONFIG_DIR`. Una instalación nueva es neutral; las rutas heredadas siguen siendo compatibles sin imponer ciudades ni géneros.
 
 ## Arranque local (Arch Linux)
 
@@ -165,7 +165,7 @@ Añade artistas emergentes y underground cuando haya una fuente razonable que pe
 
 ### Restricciones geográficas y de género
 
-- Solo Ourense, Vigo y Santiago de Compostela.
+- La cobertura geográfica la define cada instancia; el núcleo no contiene una lista fija de ciudades.
 - La localidad real del recinto prevalece sobre la ciudad mencionada en la descripción o en el itinerario de gira.
 - No se infiere la fecha de anuncio a partir de `pubDate`, `updated`, `CREATED`, `DTSTAMP` o la fecha en que se ejecuta el recolector.
 - El evento debe tener fecha futura, artista identificable, ciudad permitida y estilo acreditado por texto o catálogo.
@@ -292,8 +292,7 @@ No hace falta ningún servidor ni dejar el PC encendido. El workflow `.github/wo
 4. Genera el sitio estático con `publish_static.py` (carpeta `site/`) y lo publica en GitHub Pages.
 5. Guarda la base de datos de vuelta en la release.
 
-**Qué publica:** `index.html` (lista con buscador y filtros, lo destacado por el perfil arriba), `feed.xml` (RSS de lo
-destacado), `activities.json`, `profile.json`, `categories.json`, `status.json` y copias sin extensión en `api/activities`,
+**Qué publica:** `index.html` (lista general con buscador y filtros), `feed.xml` (RSS general), `activities.json`, `profile.json`, `categories.json`, `status.json` y copias sin extensión en `api/activities`,
 `api/profile`, etc., por si un cliente espera las mismas rutas que el servidor. Los JSON no llevan huellas internas, errores ni URLs de fuentes.
 
 **Puesta en marcha (una sola vez):**
@@ -303,7 +302,7 @@ destacado), `activities.json`, `profile.json`, `categories.json`, `status.json` 
 
 **Avisos en el móvil (opcional, gratis):** instala la app **ntfy**, suscríbete a un tema con nombre largo y aleatorio (quien
 lo conozca puede leer los avisos) y guárdalo como secreto del repo: *Settings → Secrets and variables → Actions → New
-repository secret → `NTFY_TOPIC`*. Se avisa de las categorías de `profile.json › notify` (nuevas y cancelaciones) y de fuentes
+repository secret → `NTFY_TOPIC`*. Se avisa de las categorías privadas configuradas en `instance-config/profile.json` (nuevas y cancelaciones) y de fuentes
 rotas. Sin ese secreto simplemente no hay avisos. *Web Push* necesita un servidor que reciba las suscripciones, por eso aquí se usa ntfy.
 
 **Corregir falsos positivos sin servidor: `review.json`.** Edítalo desde la web de GitHub (icono del lápiz) y confirma el
@@ -345,8 +344,7 @@ Después añade las fuentes del tuyo en `sources.json` (hay un ejemplo en `examp
 `python collector.py --inspect "Nombre"`. Para crear tu propia agenda: haz un *fork* del repositorio, ejecuta `configure.py`,
 ajusta las fuentes y activa GitHub Pages (sección «Alojamiento GRATIS»). La app Android solo necesita la dirección de tu sitio.
 
-**Perfil de ejemplo marcado:** `profile.json` lleva `"example": true`; la web y la app lo avisan («Perfil de ejemplo…»).
-Pon `false` (o usa `configure.py --profile neutral`) al publicar tu agenda de verdad.
+Los presets son opcionales y no se aplican automáticamente. `neutral` es el punto de partida recomendado.
 
 
 ## Qué buscas y hasta dónde vas (alcance por distancia)
@@ -367,15 +365,12 @@ Rúa separa tres preguntas que antes iban mezcladas:
 (`places.csv`, 308 municipios gallegos). Lo permitido = `km del ancla × multiplicador del nivel × época × modo`. Las anclas con `"modes": ["escapada"]`
 solo cuentan en ese modo. Una actividad entra si cae dentro del radio de **alguna** ancla activa.
 
-**La web** (`publish_static.py`) muestra la distancia en cada tarjeta, por qué aparece («Sigues a Hard GZ», «Sala con 3 de 8 actos de tu interés»), y un panel *Hasta dónde voy* con modo,
-deslizador de ajuste, niveles y «mostrar también lo que queda fuera de alcance». Todo se recalcula en el navegador con las distancias a cada ancla que lleva el JSON, y se recuerda.
-Lo que no tiene ningún nivel de interés no se publica si `show_others` es `false`.
+La web estática publica una agenda general y no contiene distancias a centros personales, artistas seguidos ni razones de afinidad. Los filtros elegidos en el navegador se guardan localmente.
 
-**Avisos** (`ci_notify.py` / app): solo niveles de `notify_tiers` (por defecto Sigues y Para ti) **y** dentro del alcance actual, con el texto
-`Vigo · 2026-12-05 · 9 km · Sigues a Hard GZ`.
+**Avisos** (`ci_notify.py` / app): el motor del servidor puede usar el perfil privado local para decidir qué avisar; esos datos no se incluyen en la publicación.
 
 ```bash
-python configure.py --anchors "Ourense:25,Vigo:25,Santiago de Compostela:25,Lugo:25" --follow "Hard GZ,LNDC"
+python configure.py --anchors "Ciudad A:25,Ciudad B:25" --follow "Artista A,Artista B"
 python configure.py --no-reach                       # vuelve a la lista de municipios
 python tools/build_places.py --provinces 15,27,32,36 # regenera places.csv (otra región: otros códigos INE)
 ```
