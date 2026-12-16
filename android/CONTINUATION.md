@@ -123,3 +123,12 @@ git status --short
 ## Nota importante sobre el punto donde quedó Claude
 
 El texto de continuidad de la sesión anterior terminaba justo cuando Claude estaba escribiendo pruebas de la lógica y la pantalla «qué se busca». La rama anterior de GitHub no contenía esos cambios Android: solo estaba integrada la revisión del motor web y el workflow corregido. Esta rama implementa ahora el primer corte de la experiencia Android; la compilación completa y la prueba en dispositivo siguen pendientes.
+
+
+## Interfaz de personalización — 2026-12-16
+
+- Se ha renovado el panel de Ajustes como una pantalla Compose amplia, desplazable y organizada por secciones: agenda, filtros rápidos, intereses, avisos, copia de seguridad y transparencia.
+- El editor de intereses también es una pantalla amplia: permite añadir/quitar artistas y grupos individualmente, añadir municipios manualmente y seleccionar municipios/categorías disponibles.
+- El editor devuelve a Ajustes al guardar o cerrar. Las preferencias siguen en SharedPreferences privadas y los botones de copia siguen usando el selector de documentos de Android.
+- Los municipios elegidos en este editor son filtros de actividades por municipio; no deben confundirse con los centros geográficos de viaje. Android sigue teniendo un único centro geográfico y un radio global. La importación del antiguo perfil del servidor restaura el primer centro; los demás centros, temporadas y modos avanzados siguen en el JSON original.
+- Validación pendiente: volver a ejecutar CI sobre el commit más reciente y probar visualmente en dispositivo la pantalla completa, añadir/quitar favoritos y municipios, y el retorno del editor a Ajustes. No declarar prueba física completada hasta realizarla.
