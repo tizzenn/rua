@@ -81,6 +81,9 @@ class RuaSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 else Geo.distanceKm(notice.activity.latitude, notice.activity.longitude, anchorLat, anchorLon)?.let { it <= radius } != false
             }
 
+            // El permiso puede revocarse mientras se descarga la agenda. En ese caso no avanzamos el estado.
+            if (!RuaNotifications.hasPermission(applicationContext)) return Result.success()
+
             if (notices.isNotEmpty()) {
                 RuaNotifications.channel(applicationContext)
                 val manager = applicationContext.getSystemService(NotificationManager::class.java)
