@@ -137,8 +137,8 @@ private fun RuaHome() {
                 }
                 RuaNotifications.schedule(context, restoredNotifications)
                 "Ajustes importados correctamente." +
-                    if (sourceChanged) " La agenda ha cambiado; se iniciará una nueva sincronización." else "" +
-                    if (imported.notifications && !notificationsAllowed) " Los avisos se han dejado desactivados porque Android no ha concedido el permiso de notificaciones." else ""
+                    (if (sourceChanged) " La agenda ha cambiado; se iniciará una nueva sincronización." else "") +
+                    (if (imported.notifications && !notificationsAllowed) " Los avisos se han dejado desactivados porque Android no ha concedido el permiso de notificaciones." else "")
             }.getOrElse { "No se pudo importar: ${it.message ?: "archivo no válido"}" }
         }
     }
