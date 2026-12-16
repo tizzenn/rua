@@ -91,7 +91,7 @@ private fun RuaHome() {
     var interests by remember { mutableStateOf(Interests(
         followedArtists = prefs.getStringSet("interest_artists", emptySet()).orEmpty().toSet(),
         musicStyles = prefs.getStringSet("interest_music_styles", emptySet()).orEmpty().toSet())) }
-    var onlyInterests by remember { mutableStateOf(prefs.getBoolean("only_interests", false)) }
+    var onlyInterests by remember { mutableStateOf(prefs.getBoolean("only_interests", false) && (prefs.getStringSet("interest_artists", emptySet()).orEmpty().isNotEmpty() || prefs.getStringSet("interest_music_styles", emptySet()).orEmpty().isNotEmpty())) }
     var interestsOpen by remember { mutableStateOf(false) }
     var categoryNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val scope = rememberCoroutineScope()
