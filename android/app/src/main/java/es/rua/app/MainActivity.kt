@@ -82,6 +82,7 @@ private fun RuaHome() {
     var filterCategory by remember { mutableStateOf(prefs.getString("filter_category", "Todas") ?: "Todas") }
     var radiusKm by remember { mutableFloatStateOf(prefs.getFloat("radius_km", 25f)) }
     var anchorCity by remember { mutableStateOf(prefs.getString("anchor_city", "") ?: "") }
+    var cityQuery by remember { mutableStateOf(prefs.getString("anchor_city", "") ?: "") }
     var anchor by remember { mutableStateOf(prefs.getString("anchor_lat", null)?.toDoubleOrNull()?.let { lat -> prefs.getString("anchor_lon", null)?.toDoubleOrNull()?.let { lon -> GeoAnchor(prefs.getString("anchor_label", "Centro") ?: "Centro", lat, lon) } }) }
     var anchorLabel by remember { mutableStateOf("") }
     var locationStatus by remember { mutableStateOf("Elige una ciudad o usa tu ubicación") }
@@ -98,6 +99,7 @@ private fun RuaHome() {
 
     fun chooseCity(value: String) {
         anchorCity = value
+        cityQuery = value
         prefs.edit().putString("anchor_city", value).putString("anchor_mode", "city").apply()
         scope.launch {
             locationStatus = "Localizando $value…"
@@ -220,12 +222,17 @@ private fun RuaHome() {
                         if (cities.isNotEmpty()) {
                             var cityMenu by remember { mutableStateOf(false) }
                             Box {
-                                TextButton(onClick = { cityMenu = true }) { Text("ELEGIR CIUDAD ▾", color = Accent, fontSize = 10.sp) }
+                                TextButton(onClick = { cityMenu = true }) { Text("CIUDADES DE LA AGENDA ▾", color = Accent, fontSize = 10.sp) }
                                 DropdownMenu(expanded = cityMenu, onDismissRequest = { cityMenu = false }) {
                                     cities.forEach { place -> DropdownMenuItem(text = { Text(place) }, onClick = { cityMenu = false; chooseCity(place) }) }
                                 }
                             }
                         }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(value = cityQuery, onValueChange = { cityQuery = it }, modifier = Modifier.weight(1f),
+                            label = { Text("Cualquier ciudad o municipio") }, singleLine = true)
+                        TextButton(onClick = { if (cityQuery.isNotBlank()) chooseCity(cityQuery.trim()) }) { Text("IR", color = Accent) }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Radio", color = Muted, fontSize = 12.sp)
