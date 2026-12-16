@@ -53,8 +53,9 @@ class InterestsTest {
         val changed = existing.copy(status = "cancelled")
         val fresh = act(id = "2", title = "Nuevo", status = "scheduled", cats = listOf("rap"))
         val ignored = act(id = "3", title = "Teatro", status = "postponed", cats = listOf("teatro"))
+        val alreadyCancelled = act(id = "4", title = "Cancelada antes de conocerla", status = "cancelled", cats = listOf("rap"))
         val known = mapOf(Activities.key(existing) to "scheduled")
-        val notices = Activities.notices(listOf(existing, changed, fresh, ignored), known, Interests(categories = setOf("rap")))
+        val notices = Activities.notices(listOf(existing, changed, fresh, ignored, alreadyCancelled), known, Interests(categories = setOf("rap")))
         assertEquals(listOf("Festival", "Nuevo"), notices.map { it.activity.title })
         assertEquals(listOf(true, false), notices.map { it.statusChanged })
     }
