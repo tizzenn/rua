@@ -8,3 +8,6 @@ __pycache__/
 
 site/
 state/
+
+# Private per-instance configuration (profiles, source lists, local overrides)
+/instance-config/
