@@ -5,10 +5,11 @@ Primera implementación del cliente Android de Rúa. Consume la API generalista 
 ## Una app para cualquier lugar y cualquier público
 La app **no lleva ningún lugar ni tema fijado**. Tú indicas la dirección de una agenda Rúa (tu servidor o un sitio de GitHub Pages) y la app:
 - Saca los **lugares** de los datos de esa agenda (no hay una lista de ciudades en el código).
-- Parte del **perfil que propone la agenda** (p. ej. el de ejemplo «rap en Galicia», marcado como ejemplo), pero cada persona elige **sus temas y sus lugares** en *Mis intereses*; se guardan solo en el móvil.
-- Muestra primero (★) lo que encaja con tus intereses y **solo avisa de eso**. Sin intereses marcados, muestra y avisa de todo.
+- No descarga ningún perfil personal desde la agenda. Cada persona elige **categorías, municipios y artistas/grupos favoritos** en *Mis intereses*; todo queda guardado solo en el móvil.
+- Compara los artistas favoritos con los nombres de entidad que publica cada actividad. Las preferencias de categorías y artistas se combinan; el municipio elegido puede restringirlas.
+- Muestra primero (★) lo que encaja con tus intereses y **solo avisa de eso** cuando activas «Mostrar solo mis intereses». Sin intereses marcados, no presupone gustos.
 - Al cambiar de agenda se reinician los intereses y la línea base de avisos, para no recibir avisos falsos ni temas de otra agenda.
-- Funciona igual con el sitio estático de GitHub Pages (`/api/activities`, `/api/profile`, `/api/categories`) que con el servidor Python.
+- Funciona con el sitio estático de GitHub Pages y con el servidor Python, consultando actividades y categorías; no necesita /api/profile.
 
 ## Funciones de esta versión
 
@@ -17,13 +18,13 @@ La app **no lleva ningún lugar ni tema fijado**. Tú indicas la dirección de u
 - Filtros de municipio, categoría, intereses y avisos agrupados en Ajustes para despejar la agenda.
 - Compartir la agenda completa o una actividad concreta mediante el selector nativo de Android.
 - Añadir una actividad al calendario mediante `ACTION_INSERT`; la app no solicita permiso para leer ni modificar calendarios directamente.
-- Pantalla explicativa «Qué busca Rúa»: aclara que Android consume las fuentes de la agenda y no rastrea artistas ni webs por su cuenta.
+- Pantalla explicativa «Qué busca Rúa»: aclara que Android consume las fuentes de la agenda y no rastrea webs por su cuenta; los artistas favoritos se comparan localmente con las entidades recibidas.
 - Agenda de actividades desde `GET /api/activities`.
 - Búsqueda de texto y filtros por municipio/categoría.
 - Ficha con fecha, recinto, participantes, estado, verificación, fuente y entradas.
 - Dirección del servidor configurable; exige HTTPS y no guarda credenciales.
 - Ajustes privados guardados en el almacenamiento interno de la app; permanecen al actualizarla y no se publican en la agenda ni en GitHub.
-- Copia de seguridad manual en JSON: exportar/importar URL de agenda, filtros, intereses, radio, centro y coordenadas para migrar a otro móvil o restaurar ajustes.
+- Copia de seguridad manual JSON es.rua.settings v2: exporta/importa URL, filtros, categorías, municipios, artistas favoritos, radio, centro y coordenadas. También importa copias v1 anteriores (sin artistas).
 - La importación valida el formato y todos los valores antes de sustituir la configuración. El historial de avisos y los permisos del sistema no se copian.
 - Avisos locales con WorkManager, consultando el servidor cada seis horas aproximadamente cuando Android lo permita.
 - La primera consulta de avisos establece una línea base silenciosa; solo las actividades descubiertas después pueden generar notificación. Los IDs se guardan localmente para evitar repeticiones.
@@ -70,7 +71,7 @@ En el primer arranque, abre Ajustes y configura la URL HTTPS pública de tu inst
 - Permisos de ubicación solicitados solo al pulsar «Mi ubicación»; elegir ciudad no requiere permiso.
 
 ## Cambios de 0.2.0
-- Intereses por persona (temas y lugares), con avisos solo de lo que te interesa.
+- Intereses por persona (temas, lugares y artistas/grupos favoritos), guardados en local y incluidos en el backup JSON v2.
 - Lugares dinámicos (antes el filtro llevaba tres ciudades fijas) y perfil de la agenda como punto de partida.
 - Corrección: un `null` del servidor (p. ej. recinto sin datos) ya no se muestra como la palabra «null».
 - Pruebas unitarias del procesado de datos y de los intereses (`gradle testDebugUnitTest`).
