@@ -11,7 +11,7 @@ Base: `main` en el commit `671c29d9b3fcbd6e644df7a0a463fce624625ed3`.
 
 - Rama: `privacy/local-profile-and-backup`.
 - PR activa: [#11](https://github.com/tizzenn/rua/pull/11), hacia `main`. No fusionada.
-- Último commit: `7c0e6e818cd14fab75429251b6691693f1eec034`.
+- Commit de código funcional validado: `7c0e6e818cd14fab75429251b6691693f1eec034` (los commits posteriores de esta revisión solo actualizan documentación).
 - CI de ese commit: Python tests y Rúa Android APK completados correctamente. El job Android ejecuta tests Kotlin y compila APK debug y release sin firma.
 - El test `tests/test_collector_config.py` comprueba tanto la selección de la plantilla versionada cuando falta configuración privada como la prioridad de una configuración privada existente; además ejecuta `collector.run(dry=True)` con las descargas simuladas.
 - `collector.py` usa `instance-config/<nombre>` si existe y, en caso contrario, el archivo versionado en la raíz. La misma resolución se usa en los puntos de carga de configuración del recolector.
