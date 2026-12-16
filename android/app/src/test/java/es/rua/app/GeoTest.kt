@@ -22,6 +22,19 @@ class GeoTest {
         assertNull(Geo.distanceKm(42.0, 200.0, 42.0, -8.0))
     }
 
+    @Test fun coarseLocationNeverSelectsGpsProvider() {
+        val available = listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
+        assertEquals(listOf(android.location.LocationManager.NETWORK_PROVIDER), allowedLocationProviders(false, available))
+    }
+
+    @Test fun fineLocationPrefersGpsAndCanFallBackToNetwork() {
+        val available = listOf(android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.GPS_PROVIDER)
+        assertEquals(listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER),
+            allowedLocationProviders(true, available))
+        assertEquals(listOf(android.location.LocationManager.NETWORK_PROVIDER),
+            allowedLocationProviders(true, listOf(android.location.LocationManager.NETWORK_PROVIDER)))
+    }
+
     @Test fun cachedLocationIsAcceptedOnlyWhenAtMostFifteenMinutesOld() {
         val now = 1_000_000L
         assertTrue(isRecentLocation(now, now))
