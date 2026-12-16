@@ -490,7 +490,7 @@ private fun SettingsDialog(
                         FilterRow("MUNICIPIO DEL EVENTO", listOf("Todas") + cities, selectedCity, onCity)
                         FilterRow("CATEGORÍA", listOf("Todas") + categories, selectedCategory, onCategory)
                     }
-                    SettingsSection("TUS INTERESES", "Artistas, grupos, temas y ayuntamientos que quieres tener presentes.") {
+                    SettingsSection("TUS INTERESES", "Estilos musicales y artistas o grupos que quieres seguir.") {
                         TextButton(onClick = onEditInterests, modifier = Modifier.fillMaxWidth()) {
                             Text("EDITAR FAVORITOS Y AYUNTAMIENTOS  →", color = Accent)
                         }
