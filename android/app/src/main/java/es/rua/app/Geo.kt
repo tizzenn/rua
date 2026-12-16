@@ -81,12 +81,12 @@ object Geo {
 
         val handler = Handler(Looper.getMainLooper())
         var completed = false
-        lateinit var listener: LocationListener
+        var listener: LocationListener? = null
         fun finish(location: Location?) {
             if (completed) return
             completed = true
             handler.removeCallbacksAndMessages(null)
-            runCatching { manager.removeUpdates(listener) }
+            listener?.let { runCatching { manager.removeUpdates(it) } }
             onResult(location)
         }
 
@@ -97,7 +97,7 @@ object Geo {
         }
 
         handler.postDelayed({ finish(null) }, LOCATION_REQUEST_TIMEOUT_MS)
-        runCatching { manager.requestSingleUpdate(provider, listener, Looper.getMainLooper()) }
+        runCatching { manager.requestSingleUpdate(provider, listener!!, Looper.getMainLooper()) }
             .onFailure { finish(null) }
     }
 }
