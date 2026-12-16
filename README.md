@@ -260,9 +260,13 @@ Muestra los primeros elementos crudos, cuántos se aceptan o descartan y por qu�
 perfil destaca.
 
 ## Pruebas
+
 ```bash
-python -m unittest discover -s tests
+python -m compileall -q .
+python -m unittest discover -s tests -v
 ```
+
+GitHub Actions ejecuta estas comprobaciones en cada pull request hacia `main`/`master` y en cada push a esas ramas (`.github/workflows/python-tests.yml`). El workflow de publicación mantiene su propia ejecución operativa; las pruebas no dependen de recolectar webs externas.
 
 ## Vigilancia de fuentes y revisión de lo inferido
 **Fuentes que fallan en silencio.** Una web que cambia de formato suele devolver 0 elementos sin dar error. Una ejecución
