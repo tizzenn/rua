@@ -5,6 +5,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.IOException
 
 class RuaApiTest {
     @Test fun trimsTrailingSlash() {
@@ -23,9 +25,25 @@ class RuaApiTest {
         assertThrows(IllegalArgumentException::class.java) { RuaApi.normalizeBaseUrl("https://user:pass@agenda.example") }
     }
 
+    @Test fun rejectsMalformedOrParameterizedBaseUrls() {
+        assertThrows(IllegalArgumentException::class.java) { RuaApi.normalizeBaseUrl("https://") }
+        assertThrows(IllegalArgumentException::class.java) { RuaApi.normalizeBaseUrl("https://agenda.example?token=secret") }
+        assertThrows(IllegalArgumentException::class.java) { RuaApi.normalizeBaseUrl("https://agenda.example/#fragment") }
+        assertThrows(IllegalArgumentException::class.java) { RuaApi.normalizeBaseUrl("https://agenda.example:70000") }
+    }
+
+
+    @Test fun responseReaderEnforcesByteLimitAndPreservesUtf8() {
+        val content = "Rúa · Ourense"
+        assertEquals(content, readUtf8Limited(ByteArrayInputStream(content.toByteArray(Charsets.UTF_8)), 100))
+        assertThrows(IOException::class.java) {
+            readUtf8Limited(ByteArrayInputStream(content.toByteArray(Charsets.UTF_8)), 4)
+        }
+    }
+
     private val sample = """
         {"activities":[
-          {"id":7,"title":"Reality","description":"Concierto","municipality":"Vigo","venue":null,"address":null,
+          {"id":7,"title":"Reality","description":"Concierto","municipality":"Vigo","venue":null,"address":null,"latitude":42.24,"longitude":-8.72,
            "starts_at":"2026-12-04T22:00:00+01:00","status":"scheduled","verification":"unverified",
            "source_url":"https://x.example/e","ticket_url":"","category_ids":["musica","rap"],
            "categories":["Música","Rap y hip-hop"],"highlight":true,
@@ -40,6 +58,8 @@ class RuaApiTest {
         assertEquals("", a.venue)
         assertEquals("", a.address)
         assertEquals("Vigo", a.municipality)
+        assertEquals(42.24, a.latitude!!, 0.0001)
+        assertEquals(-8.72, a.longitude!!, 0.0001)
     }
 
     @Test fun parsesIdsCategoriesHighlightEntitiesAndSource() {
@@ -58,6 +78,8 @@ class RuaApiTest {
         assertEquals("", b.id)
         assertFalse(b.highlight)
         assertEquals(emptyList<String>(), b.categoryIds)
+        assertEquals(null, b.latitude)
+        assertEquals(null, b.longitude)
         assertEquals(emptyList<RuaActivity>(), RuaApi.parseActivities("""{"otra":1}"""))
     }
 

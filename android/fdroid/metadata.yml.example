@@ -1,0 +1,41 @@
+# Plantilla para fdroiddata/metadata/es.rua.app.yml.
+# Copiar allí SOLO al preparar un lanzamiento estable y reemplazar los marcadores.
+Categories:
+  - Internet
+License: AGPL-3.0-only
+AuthorName: Rúa contributors
+WebSite: https://github.com/tizzenn/rua
+SourceCode: https://github.com/tizzenn/rua
+IssueTracker: https://github.com/tizzenn/rua/issues
+PrivacyPolicy: https://github.com/tizzenn/rua/blob/main/android/PRIVACY.md
+Changelog: https://github.com/tizzenn/rua/releases
+Name: Rúa
+Summary: Agenda abierta de actividades configurable
+Description: |
+  Cliente libre para consultar cualquier agenda compatible con Rúa.
+  Permite filtrar actividades por municipio, categoría, intereses y
+  distancia geográfica. La ubicación es opcional y se solicita solo
+  cuando la persona decide usarla.
+
+  Los ajustes se guardan localmente. Se pueden exportar e importar
+  mediante un archivo JSON para hacer copias de seguridad o migrar
+  a otro dispositivo. No requiere cuenta ni integra publicidad,
+  analítica o servicios push propietarios.
+
+  La aplicación consulta la agenda HTTPS que configure la persona.
+  El servidor de esa agenda puede registrar las peticiones HTTP
+  habituales, incluida la dirección IP.
+RepoType: git
+Repo: https://github.com/tizzenn/rua
+
+# Añadir el bloque Builds solo tras crear el tag de lanzamiento.
+# El commit debe ser el SHA completo e inmutable, nunca el nombre de una rama.
+# Builds:
+#   - versionName: 'X.Y.Z'
+#     versionCode: N
+#     commit: FULL_RELEASE_COMMIT_SHA
+#     subdir: android
+#     gradle: yes
+
+# Tras adoptar tags estables vX.Y.Z, configurar UpdateCheckMode: Tags
+# y AutoUpdateMode: Version; no activarlos mientras no exista esa política.

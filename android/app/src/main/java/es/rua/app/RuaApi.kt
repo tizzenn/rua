@@ -4,9 +4,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URI
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.io.IOException
 
 /** Cliente HTTP pequeño: sin SDKs propietarios ni dependencias de terceros. */
 object RuaApi {
+    private const val MAX_API_RESPONSE_BYTES = 8 * 1024 * 1024
     fun activities(baseUrl: String): List<RuaActivity> = parseActivities(get(baseUrl, "/api/activities"))
 
     /** Perfil por defecto que propone la agenda (destacados y avisos). null si el servidor no lo ofrece. */
@@ -22,13 +27,14 @@ object RuaApi {
             requestMethod = "GET"
             connectTimeout = 10_000
             readTimeout = 15_000
+            instanceFollowRedirects = false
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Cache-Control", "no-cache")
         }
         try {
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = stream?.use { readUtf8Limited(it, MAX_API_RESPONSE_BYTES) }.orEmpty()
             if (code !in 200..299) throw IllegalStateException("El servidor respondió HTTP $code")
             return body
         } finally { connection.disconnect() }
@@ -55,7 +61,8 @@ object RuaApi {
                         (0 until a.length()).mapNotNull { a.optJSONObject(it)?.text("name")?.takeIf { n -> n.isNotBlank() } }
                     }.orEmpty(),
                     categoryIds = item.strings("category_ids"),
-                    highlight = item.optBoolean("highlight", false)
+                    highlight = item.optBoolean("highlight", false),
+                    latitude = item.optionalDouble("latitude"), longitude = item.optionalDouble("longitude")
                 ))
             }
         }
@@ -82,16 +89,22 @@ object RuaApi {
 
     fun normalizeBaseUrl(value: String): String {
         val clean = value.trim().trimEnd('/')
-        require(clean.startsWith("https://")) {
-            "La app requiere HTTPS para proteger la conexión con tu servidor."
+        val uri = runCatching { URI(clean) }.getOrNull()
+        require(uri != null && uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank()) {
+            "Introduce una dirección HTTPS válida, incluido el nombre del servidor."
         }
-        require(!clean.contains('@')) { "La dirección no puede incluir credenciales." }
+        require(uri.userInfo == null) { "La dirección no puede incluir credenciales." }
+        require(uri.rawQuery == null && uri.rawFragment == null) {
+            "La dirección base no puede incluir parámetros ni fragmentos."
+        }
+        require(uri.port == -1 || uri.port in 1..65535) { "El puerto de la dirección no es válido." }
         return clean
     }
 }
 
 // En Android, optString() devuelve la palabra "null" cuando el JSON trae null (p. ej. venue): se evita aquí.
 private fun JSONObject.text(key: String): String = if (isNull(key)) "" else optString(key)
+private fun JSONObject.optionalDouble(key: String): Double? = if (isNull(key) || !has(key)) null else optDouble(key).takeIf { it.isFinite() }
 
 private fun JSONObject.strings(key: String): List<String> {
     val a = optJSONArray(key) ?: return emptyList()
@@ -105,7 +118,8 @@ data class RuaActivity(
     val sourceName: String, val sourceUrl: String, val ticketUrl: String,
     val announcedAt: String, val registrationOpensAt: String,
     val categories: List<String>, val entities: List<String>,
-    val categoryIds: List<String> = emptyList(), val highlight: Boolean = false
+    val categoryIds: List<String> = emptyList(), val highlight: Boolean = false,
+    val latitude: Double? = null, val longitude: Double? = null
 )
 
 /** Propuesta de la agenda (perfil de ejemplo o el que defina quien la publica). Cada persona puede cambiarla. */
@@ -113,3 +127,20 @@ data class RuaProfile(
     val name: String, val highlight: List<String>, val notify: List<String>,
     val showOthers: Boolean, val example: Boolean
 )
+
+
+/** Evita que una agenda remota/configurada provoque una reserva de memoria ilimitada. */
+internal fun readUtf8Limited(input: InputStream, maxBytes: Int): String {
+    require(maxBytes >= 0) { "El límite de lectura no puede ser negativo." }
+    val output = ByteArrayOutputStream(minOf(maxBytes, 8192))
+    val buffer = ByteArray(8192)
+    var total = 0
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        if (total + count > maxBytes) throw IOException("La respuesta de la agenda supera el límite configurado.")
+        output.write(buffer, 0, count)
+        total += count
+    }
+    return output.toString(Charsets.UTF_8.name())
+}

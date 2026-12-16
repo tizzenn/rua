@@ -12,10 +12,19 @@ La app **no lleva ningún lugar ni tema fijado**. Tú indicas la dirección de u
 
 ## Funciones de esta versión
 
+- Centro geográfico: ubicación actual (con permiso puntual) o municipio elegido, con radio ajustable de 1 a 250 km.
+- Distancia geodésica en línea recta; las actividades sin coordenadas se conservan y no se les atribuye una distancia ficticia.
+- Filtros de municipio, categoría, intereses y avisos agrupados en Ajustes para despejar la agenda.
+- Compartir la agenda completa o una actividad concreta mediante el selector nativo de Android.
+- Añadir una actividad al calendario mediante `ACTION_INSERT`; la app no solicita permiso para leer ni modificar calendarios directamente.
+- Pantalla explicativa «Qué busca Rúa»: aclara que Android consume las fuentes de la agenda y no rastrea artistas ni webs por su cuenta.
 - Agenda de actividades desde `GET /api/activities`.
 - Búsqueda de texto y filtros por municipio/categoría.
 - Ficha con fecha, recinto, participantes, estado, verificación, fuente y entradas.
 - Dirección del servidor configurable; exige HTTPS y no guarda credenciales.
+- Ajustes privados guardados en el almacenamiento interno de la app; permanecen al actualizarla y no se publican en la agenda ni en GitHub.
+- Copia de seguridad manual en JSON: exportar/importar URL de agenda, filtros, intereses, radio, centro y coordenadas para migrar a otro móvil o restaurar ajustes.
+- La importación valida el formato y todos los valores antes de sustituir la configuración. El historial de avisos y los permisos del sistema no se copian.
 - Avisos locales con WorkManager, consultando el servidor cada seis horas aproximadamente cuando Android lo permita.
 - La primera consulta de avisos establece una línea base silenciosa; solo las actividades descubiertas después pueden generar notificación. Los IDs se guardan localmente para evitar repeticiones.
 - Kotlin + Jetpack Compose + AndroidX; sin Firebase, Google Play Services, analítica ni SDK propietario.
@@ -30,7 +39,16 @@ Desde este directorio:
 gradle assembleDebug
 ```
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`.
+APK de depuración: `app/build/outputs/apk/debug/app-debug.apk`.
+
+Para comprobar también el artefacto de publicación (sin firmar, listo para que el canal de distribución lo firme):
+
+```bash
+gradle testDebugUnitTest
+gradle assembleRelease
+```
+
+La compilación `release` se valida también en GitHub Actions. F-Droid debe compilar desde el código fuente y firmar su propia distribución; no se debe subir el APK de CI como binario de origen.
 
 Para instalar en un dispositivo conectado:
 
@@ -39,6 +57,17 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 En el primer arranque, abre Ajustes y configura la URL HTTPS pública de tu instancia Rúa.
+
+## Distribución y privacidad
+
+- Política de privacidad: [PRIVACY.md](PRIVACY.md).
+- Preparación F-Droid, lista de comprobación y plantilla de metadatos: [fdroid/README.md](fdroid/README.md) y [fdroid/metadata.yml.example](fdroid/metadata.yml.example).
+- La inclusión en F-Droid queda pendiente de una versión estable, tag inmutable, compilación independiente, revisión de licencias/dependencias y pruebas en dispositivos reales.
+
+## Cambios de 0.3.0 (en desarrollo)
+- Radio geográfico en torno a ubicación actual o ciudad elegida; usa latitud/longitud del evento cuando la API las ofrece.
+- Compartir evento/agenda, acceso a calendario y filtros reorganizados en Ajustes.
+- Permisos de ubicación solicitados solo al pulsar «Mi ubicación»; elegir ciudad no requiere permiso.
 
 ## Cambios de 0.2.0
 - Intereses por persona (temas y lugares), con avisos solo de lo que te interesa.
@@ -52,4 +81,4 @@ En el primer arranque, abre Ajustes y configura la URL HTTPS pública de tu inst
 - No hay cuenta ni registro público: el servidor sigue siendo autohospedado y el cliente es de solo lectura.
 - Los avisos son sondeo periódico local, no push instantáneo. Android puede retrasar WorkManager por ahorro de batería. No depende de FCM.
 - La publicación F-Droid/Play, firma de release, iconografía final, enlaces profundos, modo sin conexión y pruebas en dispositivos reales quedan pendientes.
-- Esta versión aún no está compilada ni validada en un dispositivo físico; requiere compilarla en un entorno con Android SDK.
+- La compilación de CI no sustituye las pruebas en un dispositivo físico: comprobar permisos de ubicación aproximada/precisa, geocodificación, selector de compartir y apertura del calendario.

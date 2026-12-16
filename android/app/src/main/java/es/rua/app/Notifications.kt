@@ -14,6 +14,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 object RuaNotifications {
@@ -35,7 +36,7 @@ object RuaNotifications {
     fun channel(context: Context) {
         if (Build.VERSION.SDK_INT >= 26) {
             val channel = NotificationChannel(CHANNEL_ID, "Nuevas actividades", NotificationManager.IMPORTANCE_DEFAULT)
-            channel.description = "Avisos de nuevas actividades publicadas en Rúa"
+            channel.description = "Avisos de nuevas actividades y cambios de estado en Rúa"
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
@@ -47,39 +48,97 @@ object RuaNotifications {
 class RuaSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val prefs = applicationContext.getSharedPreferences("rua", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("notifications_enabled", false)) return Result.success()
+        if (!prefs.getBoolean("notifications_enabled", false) || !RuaNotifications.hasPermission(applicationContext)) {
+            // No consumimos novedades mientras Android no permite mostrarlas.
+            return Result.success()
+        }
         val base = prefs.getString("server_url", "")?.takeIf { it.isNotBlank() } ?: return Result.failure()
         return try {
             val activities = RuaApi.activities(base)
-            val ids = activities.map { Activities.key(it) }.toSet()
-            val previous = prefs.getStringSet("known_activity_ids", emptySet()).orEmpty()
-            if (!prefs.getBoolean("baseline_initialized", false)) {
-                prefs.edit().putStringSet("known_activity_ids", ids).putBoolean("baseline_initialized", true).apply()
+            val currentStates = activities.associate { Activities.key(it) to Activities.statusFingerprint(it) }
+            val rawStates = prefs.getString("known_activity_states", null)
+            val previousStates = rawStates?.let(::decodeStates)
+
+            // Primera ejecución y migración desde la antigua lista de IDs: establecer una línea base silenciosa.
+            if (!prefs.getBoolean("baseline_initialized", false) || previousStates == null) {
+                prefs.edit()
+                    .putString("known_activity_states", encodeStates(currentStates))
+                    .putBoolean("baseline_initialized", true)
+                    .putStringSet("known_activity_ids", currentStates.keys)
+                    .apply()
                 return Result.success()
             }
-            // Solo lo nuevo que encaja con los intereses de esta persona (sin intereses: todo lo nuevo).
+
             val interests = Interests(
                 prefs.getStringSet("interest_categories", emptySet()).orEmpty().toSet(),
                 prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().toSet()
             )
-            val newOnes = Activities.notifiable(activities, previous, interests)
-            if (newOnes.isNotEmpty() && RuaNotifications.hasPermission(applicationContext)) {
+            val anchorLat = prefs.getString("anchor_lat", null)?.toDoubleOrNull()
+            val anchorLon = prefs.getString("anchor_lon", null)?.toDoubleOrNull()
+            val radius = prefs.getFloat("radius_km", 25f).toDouble()
+            val notices = Activities.notices(activities, previousStates, interests).filter { notice ->
+                if (anchorLat == null || anchorLon == null) true
+                else Geo.withinRadius(notice.activity.latitude, notice.activity.longitude, anchorLat, anchorLon, radius)
+            }
+
+            // El permiso puede revocarse mientras se descarga la agenda. En ese caso no avanzamos el estado.
+            if (!RuaNotifications.hasPermission(applicationContext)) return Result.success()
+
+            if (notices.isNotEmpty()) {
                 RuaNotifications.channel(applicationContext)
                 val manager = applicationContext.getSystemService(NotificationManager::class.java)
-                val first = newOnes.take(3)
-                val text = first.joinToString(" · ") { "${it.title} (${it.municipality})" }
+                val first = notices.take(3)
+                val lines = first.map { notice ->
+                    val activity = notice.activity
+                    if (notice.statusChanged) {
+                        val state = activity.status.ifBlank { "desconocido" }
+                        "Estado actualizado: ${activity.title} — $state"
+                    } else {
+                        "Nueva: ${activity.title} (${activity.municipality})"
+                    }
+                }
+                val text = lines.joinToString(" · ")
+                val changedCount = notices.count { it.statusChanged }
+                val newCount = notices.size - changedCount
+                val title = when {
+                    newCount > 0 && changedCount > 0 -> "${notices.size} novedades en Rúa"
+                    changedCount > 0 -> if (changedCount == 1) "Cambio de estado en Rúa" else "$changedCount cambios en Rúa"
+                    else -> if (newCount == 1) "Nueva actividad en Rúa" else "$newCount novedades en Rúa"
+                }
                 val notification = androidx.core.app.NotificationCompat.Builder(applicationContext, RuaNotifications.CHANNEL_ID)
                     .setSmallIcon(android.R.drawable.ic_dialog_info)
-                    .setContentTitle(if (newOnes.size == 1) "Nueva actividad en Rúa" else "${newOnes.size} novedades en Rúa")
-                    .setContentText(text).setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
-                    .setAutoCancel(true).build()
+                    .setContentTitle(title)
+                    .setContentText(text)
+                    .setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
+                    .setAutoCancel(true)
+                    .build()
                 manager.notify(1001, notification)
             }
-            // Persistimos IDs aunque Android haya revocado el permiso: no se repite una novedad antigua.
-            val merged = (previous + ids).toSet()
-            // Tope de 3000 para que el fichero de preferencias no crezca sin límite: si se supera, solo se conserva lo vigente.
-            prefs.edit().putStringSet("known_activity_ids", if (merged.size > 3000) ids else merged).apply()
+
+            // Conserva estados de actividades que hayan desaparecido temporalmente; limita el historial.
+            val merged = previousStates + currentStates
+            val retained = if (merged.size > 3000) currentStates else merged
+            prefs.edit()
+                .putString("known_activity_states", encodeStates(retained))
+                .putStringSet("known_activity_ids", retained.keys)
+                .apply()
             Result.success()
-        } catch (_: Exception) { Result.retry() }
+        } catch (_: Exception) {
+            Result.retry()
+        }
     }
+
+    private fun decodeStates(raw: String): Map<String, String>? = runCatching {
+        val json = JSONObject(raw)
+        buildMap {
+            val keys = json.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                put(key, json.optString(key, "unknown"))
+            }
+        }
+    }.getOrNull()
+
+    private fun encodeStates(states: Map<String, String>): String =
+        JSONObject().apply { states.forEach { (key, value) -> put(key, value) } }.toString()
 }

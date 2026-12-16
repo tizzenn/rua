@@ -3,6 +3,8 @@ name: Rúa Android APK
 on:
   push:
     branches: [main, master]
+  pull_request:
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
@@ -36,22 +38,24 @@ jobs:
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
 
-## Tryfix de chatgpt
       - name: Comprobar repositorios Maven
         run: |
           curl -fIL --retry 3 https://repo.maven.apache.org/maven2/com/google/code/findbugs/jsr305/3.0.2/jsr305-3.0.2.pom
           curl -fIL --retry 3 https://repo.maven.apache.org/maven2/com/squareup/javawriter/2.5.0/javawriter-2.5.0.pom
-##
-      - name: "Pruebas unitarias (informativo: no bloquea el APK)"
-        continue-on-error: true
+      - name: Pruebas unitarias Kotlin
         run: gradle -p android testDebugUnitTest
 
-      - name: Compilar APK
+      - name: Compilar APK de depuración
         run: gradle -p android assembleDebug
 
-      - name: Publicar APK
+      - name: Compilar APK de publicación (sin firmar)
+        run: gradle -p android assembleRelease
+
+      - name: Publicar APKs de CI
         uses: actions/upload-artifact@v4
         with:
-          name: rua-android-debug
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: rua-android-apks
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error

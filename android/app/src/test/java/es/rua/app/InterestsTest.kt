@@ -48,6 +48,23 @@ class InterestsTest {
         assertEquals(listOf("2", "3"), everyone.map { it.id })
     }
 
+    @Test fun noticesIncludeNewActivitiesAndStatusChangesIncludingCancellation() {
+        val existing = act(id = "1", title = "Festival", status = "scheduled", cats = listOf("rap"))
+        val changed = existing.copy(status = "cancelled")
+        val fresh = act(id = "2", title = "Nuevo", status = "scheduled", cats = listOf("rap"))
+        val ignored = act(id = "3", title = "Teatro", status = "postponed", cats = listOf("teatro"))
+        val alreadyCancelled = act(id = "4", title = "Cancelada antes de conocerla", status = "cancelled", cats = listOf("rap"))
+        val known = mapOf(Activities.key(existing) to "scheduled")
+        val notices = Activities.notices(listOf(existing, changed, fresh, ignored, alreadyCancelled), known, Interests(categories = setOf("rap")))
+        assertEquals(listOf("Festival", "Nuevo"), notices.map { it.activity.title })
+        assertEquals(listOf(true, false), notices.map { it.statusChanged })
+    }
+
+    @Test fun statusComparisonIgnoresWhitespaceAndCase() {
+        val event = act(status = " Scheduled ")
+        assertTrue(Activities.notices(listOf(event), mapOf(Activities.key(event) to "scheduled"), Interests()).isEmpty())
+    }
+
     @Test fun keyIsContentBasedAndIgnoresTheServerId() {
         assertEquals("t|lugo|2026-12-01", Activities.key(act(title = " T ", municipality = "Lugo")))
         // mismo contenido con otro id (base de datos reconstruida): sigue siendo «ya visto»
