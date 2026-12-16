@@ -43,7 +43,7 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 ## Privacidad y persistencia de ajustes
 
 - Las preferencias viven en `SharedPreferences` privadas (`MODE_PRIVATE`) dentro del almacenamiento interno de la app; una actualización normal de la APK conserva esos datos.
-- Android no consulta `/api/profile` ni importa favoritos o centros definidos por el servidor. La primera instalación empieza sin intereses; categorías, municipios, radio y centro se eligen localmente.
+- Android no consulta `/api/profile` ni importa favoritos o centros definidos por el servidor. La primera instalación empieza sin intereses; categorías, municipios, artistas favoritos, radio y centro se eligen localmente. Los artistas se comparan con `entities[].name` de cada actividad y participan en ordenación, filtro de intereses y avisos.
 - El servidor mantiene su perfil privado en `RUA_CONFIG_DIR/profile.json`; la API y el sitio estático publican valores neutrales y no publican favoritos, centros personales, radios, niveles de afinidad ni indicadores derivados.
 - No subir `profile.json`, `instance.json` ni copias exportadas al repositorio. Para GitHub Actions, la configuración privada opcional se inyecta desde los secretos `RUA_INSTANCE_JSON` y `RUA_PROFILE_JSON`.
 - `AndroidManifest.xml` mantiene `allowBackup=false`: el sistema no copia automáticamente datos privados a la copia de Android. Para migrar/restaurar se usa la copia JSON manual de Ajustes.
