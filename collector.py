@@ -482,6 +482,12 @@ def to_event(item, src):
 _VENUES = None
 
 
+def _config_file(name):
+    """Usa la configuración privada si existe; si no, conserva el valor de plantilla versionado."""
+    private = core.config_path(name)
+    return private if private.exists() else core.ROOT / name
+
+
 def _name_pattern(name):
     return re.compile(r"(?<![\w])" + re.escape(core.norm(name)).replace(r"\ ", r"[\s-]?") + r"(?![\w])")
 
@@ -667,7 +673,7 @@ def to_activity(item, src):
 def inspect(name=None, show_all=False):
     """Diagnóstico de UNA fuente: muestra datos crudos, motivos de descarte y lo que encaja con el perfil."""
     from collections import Counter
-    sources = json.loads(core.config_path("sources.json").read_text(encoding="utf-8"))
+    sources = json.loads(_config_file("sources.json").read_text(encoding="utf-8"))
     src = next((s for s in sources if not name or s["name"] == name), None)
     if not src:
         print("Fuente no encontrada. Nombres:", [s["name"] for s in sources]); return
@@ -701,7 +707,7 @@ def inspect(name=None, show_all=False):
 def run(dry=False):
     global _VENUES
     _VENUES = None
-    core.init_db(); sources = json.loads((core.config_path("sources.json")).read_text(encoding="utf-8")); total_new = 0
+    core.init_db(); sources = json.loads(_config_file("sources.json").read_text(encoding="utf-8")); total_new = 0
     for src in sources:
         if not src.get("enabled", True) or "PON-AQUI" in src.get("url", "PON-AQUI"):
             print(f"[{src.get('name')}] omitida (desactivada o sin URL)"); continue

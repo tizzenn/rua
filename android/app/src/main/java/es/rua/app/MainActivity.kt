@@ -129,7 +129,7 @@ private fun RuaHome() {
                 anchor = imported.anchorLat?.toDoubleOrNull()?.let { lat ->
                     imported.anchorLon?.toDoubleOrNull()?.let { lon -> GeoAnchor(imported.anchorLabel.ifBlank { "Centro" }, lat, lon) }
                 }
-                interests = Interests(imported.categories, imported.municipalities, imported.followedArtists)
+                interests = Interests(followedArtists = imported.followedArtists, musicStyles = imported.musicStyles)
                 onlyInterests = imported.onlyInterests
                 if (sourceChanged) {
                     prefs.edit().putBoolean("interests_initialized", true).putBoolean("baseline_initialized", false)
