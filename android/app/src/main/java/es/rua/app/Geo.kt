@@ -7,11 +7,20 @@ import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
 import java.util.Locale
 
 data class GeoAnchor(val label: String, val latitude: Double, val longitude: Double)
+
+internal const val MAX_LAST_LOCATION_AGE_MS = 15 * 60 * 1000L
+internal const val LOCATION_REQUEST_TIMEOUT_MS = 15 * 1000L
+
+internal fun isRecentLocation(locationTimeMillis: Long, nowMillis: Long): Boolean {
+    val age = nowMillis - locationTimeMillis
+    return age in 0..MAX_LAST_LOCATION_AGE_MS
+}
 
 object Geo {
     fun distanceKm(aLat: Double?, aLon: Double?, bLat: Double, bLon: Double): Double? {
@@ -35,6 +44,12 @@ object Geo {
         return GeoAnchor(municipality, point.latitude, point.longitude)
     }
 
+    /**
+     * Uses a cached fix only when it is at most 15 minutes old. Otherwise asks
+     * Android for a single fresh fix and completes with null after 15 seconds.
+     * The timeout and location callback share one completion path so the
+     * listener is always removed and the caller is notified at most once.
+     */
     @Suppress("MissingPermission", "DEPRECATION")
     fun currentLocation(context: Context, onResult: (Location?) -> Unit) {
         val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -43,26 +58,46 @@ object Geo {
             onResult(null)
             return
         }
+
         val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val providers = manager.getProviders(true)
-        val last = providers.mapNotNull { provider -> runCatching { manager.getLastKnownLocation(provider) }.getOrNull() }
-            .maxByOrNull { it.time }
-        if (last != null) {
-            onResult(last)
+        val providers = runCatching { manager.getProviders(true) }.getOrDefault(emptyList())
+        val now = System.currentTimeMillis()
+        val recent = providers.mapNotNull { provider ->
+            runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
+        }.filter { isRecentLocation(it.time, now) }.maxByOrNull { it.time }
+
+        if (recent != null) {
+            onResult(recent)
             return
         }
-        val provider = providers.firstOrNull { it == LocationManager.NETWORK_PROVIDER } ?: providers.firstOrNull()
+
+        val provider = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+            .firstOrNull { it in providers }
+            ?: providers.firstOrNull()
         if (provider == null) {
             onResult(null)
             return
         }
-        val listener = object : LocationListener {
+
+        val handler = Handler(Looper.getMainLooper())
+        var completed = false
+        lateinit var listener: LocationListener
+        fun finish(location: Location?) {
+            if (completed) return
+            completed = true
+            handler.removeCallbacksAndMessages(null)
+            runCatching { manager.removeUpdates(listener) }
+            onResult(location)
+        }
+
+        listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
-                manager.removeUpdates(this)
-                onResult(location)
+                finish(location)
             }
         }
+
+        handler.postDelayed({ finish(null) }, LOCATION_REQUEST_TIMEOUT_MS)
         runCatching { manager.requestSingleUpdate(provider, listener, Looper.getMainLooper()) }
-            .onFailure { onResult(null) }
+            .onFailure { finish(null) }
     }
 }
