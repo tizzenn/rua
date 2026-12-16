@@ -37,12 +37,12 @@ object MusicStyles {
 
     fun matches(activity: RuaActivity, selected: Set<String>): Boolean {
         if (selected.isEmpty()) return false
-        val haystack = normalize(listOf(activity.title, activity.description)
-            .plus(activity.categories).plus(activity.categoryIds).joinToString(" "))
+        val haystack = " " + normalize(listOf(activity.title, activity.description)
+            .plus(activity.categories).plus(activity.categoryIds).joinToString(" ")) + " "
         return all.filter { it.id in selected }.any { style ->
             style.terms.any { term ->
-                val needle = normalize(term)
-                Regex("(^| )" + Regex.escape(needle).replace(" ", " +") + "($| )").containsMatchIn(haystack)
+                val needle = " " + normalize(term) + " "
+                haystack.contains(needle)
             }
         }
     }
