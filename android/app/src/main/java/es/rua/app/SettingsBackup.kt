@@ -150,8 +150,12 @@ object RuaSettingsBackup {
 
         val anchors = profile.optJSONObject("reach")?.optJSONArray("anchors")
         val firstAnchor = anchors?.optJSONObject(0)
+        val instanceMunicipalities = arrayStrings(instance.optJSONArray("municipalities"))
+        require(instanceMunicipalities.size <= 500 && instanceMunicipalities.all { it.length <= 200 }) {
+            "La instancia contiene demasiados municipios o nombres demasiado largos."
+        }
         val place = firstAnchor?.optString("place")?.trim().orEmpty()
-            .ifBlank { instance.optJSONArray("municipalities")?.optString(0)?.trim().orEmpty() }
+            .ifBlank { instanceMunicipalities.firstOrNull().orEmpty() }
         val radius = firstAnchor?.optDouble("km", instance.optDouble("default_radius_km", 25.0))
             ?: instance.optDouble("default_radius_km", 25.0)
         require(radius.isFinite() && radius in 1.0..250.0) {
@@ -170,12 +174,12 @@ object RuaSettingsBackup {
             anchorLon = null,
             anchorLabel = place,
             categories = categories,
-            municipalities = emptySet(),
+            municipalities = instanceMunicipalities,
             followedArtists = artists,
             onlyInterests = only,
             preserveServerUrl = true,
             includesNotifications = false,
-            migrationNotice = "Se ha importado el perfil privado del servidor. Android usa un solo centro y radio: se ha restaurado el primero. Conserva el JSON original para recuperar también los demás centros, temporadas y modos avanzados."
+            migrationNotice = "Se ha importado el perfil privado del servidor. Los municipios de la instancia se han recuperado como ayuntamientos favoritos; Android usa un solo centro y radio, por lo que se ha restaurado el primer centro. Conserva el JSON original para recuperar también los demás centros, temporadas y modos avanzados."
         )
     }
 
