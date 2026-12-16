@@ -90,7 +90,7 @@ object RuaSettingsBackup {
         val categories = s.getJSONArray("interest_categories").toStringSet()
         val municipalities = emptySet<String>()
         val artists = (s.optJSONArray("followed_artists") ?: JSONArray()).toStringSet()
-        val styles = (s.optJSONArray("music_styles") ?: JSONArray()).toStringSet()
+        val styles = if (version >= 3) (s.optJSONArray("music_styles") ?: JSONArray()).toStringSet() else emptySet()
         require(categories.size <= 500 && artists.size <= 500 && styles.size <= MusicStyles.all.size) { "La copia contiene demasiados intereses." }
         require(categories.all { it.isNotBlank() && it.length <= 200 } &&
             artists.all { it.isNotBlank() && it.length <= 200 } &&
