@@ -8,12 +8,12 @@ import org.junit.Test
 class InterestsTest {
     private fun act(
         id: String = "", title: String = "X", municipality: String = "Vigo", cats: List<String> = emptyList(),
-        status: String = "scheduled", startsAt: String = "2026-12-01"
+        status: String = "scheduled", startsAt: String = "2026-12-01", entities: List<String> = emptyList()
     ) = RuaActivity(
         id = id, title = title, description = "", municipality = municipality, venue = "", address = "",
         startsAt = startsAt, endsAt = "", eventType = "", status = status, verification = "", sourceName = "",
         sourceUrl = "", ticketUrl = "", announcedAt = "", registrationOpensAt = "",
-        categories = emptyList(), entities = emptyList(), categoryIds = cats
+        categories = emptyList(), entities = entities, categoryIds = cats
     )
 
     @Test fun emptyInterestsMatchEverything() {
@@ -34,6 +34,16 @@ class InterestsTest {
         assertFalse(i.matches(act(cats = listOf("rap"), municipality = "Lugo")))
         assertFalse(i.matches(act(cats = listOf("teatro"), municipality = "Vigo")))
         assertTrue(Interests(municipalities = setOf("Lugo")).matches(act(municipality = "LUGO")))
+    }
+
+    @Test fun followedArtistsMatchEntityNamesWithoutRequiringMusicCategory() {
+        val interests = Interests(followedArtists = setOf("Hard GZ", "Los Niños del Caminito"))
+        assertTrue(interests.matches(act(title = "Concierto", cats = listOf("musica"), entities = listOf("Hard GZ"))))
+        assertTrue(interests.matches(act(title = "Sesión", cats = emptyList(), entities = listOf("LOS NIÑOS DEL CAMINITO"))))
+        assertFalse(interests.matches(act(title = "Otro artista", cats = listOf("musica"), entities = listOf("Otro"))))
+        assertFalse(interests.matches(act(title = "Hard GZ", entities = listOf("Hard GZ"), municipality = "Lugo")))
+        assertTrue(Interests(followedArtists = setOf("Hard GZ"), municipalities = setOf("Vigo"))
+            .matches(act(entities = listOf("Hard GZ"), municipality = "Vigo")))
     }
 
     @Test fun notifiableOnlyNewRelevantAndNotCancelled() {
