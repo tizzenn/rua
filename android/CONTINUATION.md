@@ -19,7 +19,7 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 
 ## Cambios realizados en esta rama
 
-- `Geo.kt`: distancia de gran círculo (Haversine), geocodificación de municipio y lectura de ubicación del dispositivo. Solo acepta ubicaciones cacheadas de hasta 15 minutos; si no hay una reciente, solicita una nueva y devuelve error tras 15 segundos, limpiando el listener. Con permiso aproximado solo usa el proveedor de red; GPS queda reservado al permiso preciso.
+- `Geo.kt`: distancia de gran círculo (Haversine), geocodificación de municipio y lectura de ubicación del dispositivo. Solo acepta ubicaciones cacheadas de hasta 15 minutos; si no hay una reciente, solicita una nueva durante 15 segundos; prueba todos los proveedores permitidos (GPS y red con permiso preciso, solo red con permiso aproximado) y limpia el listener al completar o agotar el tiempo.
 - `RuaApi.kt`: parseo opcional de `latitude` y `longitude` en cada actividad.
 - `MainActivity.kt`:
   - bloque «Hasta dónde voy», centro por ubicación o ciudad escrita/seleccionada y radio 1–250 km;
@@ -31,7 +31,7 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 - `Notifications.kt`: el trabajador periódico aplica el centro y el radio guardados, además de los intereses. Si Android no concede permiso de notificaciones, no consume ni marca como conocidas las novedades; podrán avisarse cuando se conceda el permiso. Al importar ajustes, las notificaciones quedan desactivadas si falta el permiso del sistema.
 - `SettingsBackup.kt`: copia de ajustes versionada (`es.rua.settings`, v1), exportación/importación JSON con validación completa antes de guardar. Incluye URL de agenda, filtros, intereses, radio, centro y coordenadas; excluye historial/IDs de avisos y permisos del sistema.
 - `MainActivity.kt`: acciones EXPORTAR/IMPORTAR en Ajustes mediante Storage Access Framework (el usuario elige dónde leer/guardar); al importar se actualiza la interfaz y, si cambia la agenda, se reinicia la línea base de avisos.
-- `SettingsBackupTest.kt`: pruebas de formato, versión, radio, URL, coordenadas e intereses vacíos.
+- `SettingsBackupTest.kt`: pruebas de formato, versión, radio, URL HTTPS estricta (incluidos host, credenciales, query, fragmento y puerto), coordenadas e intereses vacíos.
 - `AndroidManifest.xml`: permisos de ubicación aproximada y precisa. Se solicitan solo al pulsar «Mi ubicación».
 - `ic_rua.xml`: pin rojo sobre fondo negro.
 - `RuaApiTest.kt` y `GeoTest.kt`: cobertura de parseo de coordenadas y cálculo de distancias.
@@ -70,14 +70,14 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 
 ## Validación pendiente (no declarar terminado aún)
 
-1. Esperar la comprobación de GitHub Actions en el PR:
+1. La CI del commit `916e694` terminó correctamente (tests Kotlin, APK debug y APK release sin firmar). Volver a comprobar CI tras cada nuevo commit:
    - `gradle -p android testDebugUnitTest`
    - `gradle -p android assembleDebug`
 2. Corregir todos los errores de Kotlin/Compose que aparezcan; no hacer los tests «informativos» ni ocultar fallos.
 3. Verificar que la API estática y la API Python publican realmente `latitude`/`longitude` en el JSON de actividades.
 4. Prueba en un Android físico:
    - permiso de ubicación aproximada y precisa (la aproximada no debe intentar usar GPS);
-   - ubicación sin proveedor activo y sin última ubicación conocida;
+   - ubicación sin proveedor activo y sin última ubicación conocida; comprobar también fallback GPS → red;
    - geocodificación de un nombre ambiguo y de una ciudad que no aparece en los eventos;
    - radio y distancias en fichas;
    - actividad sin coordenadas;
