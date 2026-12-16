@@ -1073,7 +1073,7 @@ class TestReachNotificationsAndExport(ReachBase):
         self.assertIn("Artista Seguido Mos Aviso", text); self.assertIn("Rap Vigo Aviso", text); self.assertIn("Artista Seguido Ferrol Aviso", text)   # sigues / afín cercano / sigues lejos
         self.assertNotIn("Rap Verín Aviso", text)                                                  # afín pero a ~56 km: fuera de alcance
         self.assertNotIn("Pop Vigo Aviso", text)                                                   # ni afín ni seguido
-        self.assertRegex(text, r"Vigo · \d{4}-\d{2}-\d{2} · \d+ km · Sigues a|Mos · \d{4}-\d{2}-\d{2} · \d+ km · Sigues a Hard GZ")
+        self.assertRegex(text, r"Vigo · \d{4}-\d{2}-\d{2} · \d+ km · Sigues a|Mos · \d{4}-\d{2}-\d{2} · \d+ km · Sigues a Artista Seguido")
         self.assertEqual(self.run_notify(), [])                                                    # no repite
 
     def test_discover_tier_is_silent_unless_you_ask_for_it(self):
