@@ -14,6 +14,17 @@ class CollectorConfigPathTests(unittest.TestCase):
             with patch.object(collector.core, "CONFIG_DIR", Path(directory)):
                 self.assertEqual(collector._config_file("sources.json"), collector.core.ROOT / "sources.json")
 
+    def test_run_loads_bundled_sources_without_private_config(self):
+        import collector
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(collector.core, "CONFIG_DIR", Path(directory)), \
+                 patch.object(collector.core, "init_db"), \
+                 patch.object(collector, "collect", return_value=[]) as collect:
+                collector.run(dry=True)
+                # Se ha cargado la plantilla real y se ha recorrido sin red:
+                # collect está simulado para que el test sea determinista.
+                self.assertGreater(collect.call_count, 0)
+
     def test_private_config_overrides_bundled_template(self):
         import collector
         with tempfile.TemporaryDirectory() as directory:
