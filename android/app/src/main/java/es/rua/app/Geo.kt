@@ -43,7 +43,9 @@ object Geo {
         val x = kotlin.math.sin(dLat / 2).let { it * it } +
             kotlin.math.cos(Math.toRadians(aLat)) * kotlin.math.cos(Math.toRadians(bLat)) *
             kotlin.math.sin(dLon / 2).let { it * it }
-        return earthKm * 2 * kotlin.math.atan2(kotlin.math.sqrt(x), kotlin.math.sqrt(1 - x))
+        // Clamp floating-point round-off at antipodal points to keep sqrt(1 - x) valid.
+        val bounded = x.coerceIn(0.0, 1.0)
+        return earthKm * 2 * kotlin.math.atan2(kotlin.math.sqrt(bounded), kotlin.math.sqrt(1 - bounded))
     }
 
     /** Unknown distance (missing/invalid event coordinates) does not hide an activity. */
