@@ -169,7 +169,7 @@ def build(out_dir="site"):
                    "example": False, "reach": None, "follow": [], "notify_tiers": []}
     # No publicar preferencias inferibles (highlight/tier/why/dist), huellas ni marcas internas.
     private_fields = {"fingerprint", "created_at", "updated_at", "highlight", "tier",
-                      "why", "dist", "in_reach", "distance_km", "anchor", "lat", "lon"}
+                      "why", "dist", "in_reach", "distance_km", "anchor"}
     public_acts = [{k: v for k, v in a.items() if k not in private_fields} for a in acts]
     for a in public_acts:      # el móvil descarga este fichero entero: la descripción completa está en la fuente
         text = a.get("description") or ""
