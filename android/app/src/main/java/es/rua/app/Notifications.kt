@@ -62,7 +62,13 @@ class RuaSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 prefs.getStringSet("interest_categories", emptySet()).orEmpty().toSet(),
                 prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().toSet()
             )
-            val newOnes = Activities.notifiable(activities, previous, interests)
+            val anchorLat = prefs.getString("anchor_lat", null)?.toDoubleOrNull()
+            val anchorLon = prefs.getString("anchor_lon", null)?.toDoubleOrNull()
+            val radius = prefs.getFloat("radius_km", 25f).toDouble()
+            val newOnes = Activities.notifiable(activities, previous, interests).filter { activity ->
+                if (anchorLat == null || anchorLon == null) true
+                else Geo.distanceKm(activity.latitude, activity.longitude, anchorLat, anchorLon)?.let { it <= radius } != false
+            }
             if (newOnes.isNotEmpty() && RuaNotifications.hasPermission(applicationContext)) {
                 RuaNotifications.channel(applicationContext)
                 val manager = applicationContext.getSystemService(NotificationManager::class.java)
