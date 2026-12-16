@@ -247,10 +247,9 @@ class Handler(SimpleHTTPRequestHandler):
             activities = core.get_activities()
             return self.send_json(200, {"activities": activities, "count": len(activities)})
         if path == "/api/profile":
-            # Preferencias públicas de visualización y avisos (sin secretos). Vacío = agenda neutra.
-            try: prof = core.get_profile()
-            except ValueError as exc: return self.send_json(500, {"error": str(exc)})
-            return self.send_json(200, {k: prof[k] for k in ("name", "highlight", "notify", "show_others", "example")})
+            # Compatibilidad con clientes antiguos: nunca revelar el perfil privado del servidor.
+            return self.send_json(200, {"name": "", "highlight": [], "notify": [],
+                                        "show_others": True, "example": False})
         if path == "/api/categories":
             return self.send_json(200, {"categories": core.get_categories()})
         if path == "/api/instance":
