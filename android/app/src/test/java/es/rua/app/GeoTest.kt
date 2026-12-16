@@ -1,6 +1,7 @@
 package es.rua.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,5 +20,13 @@ class GeoTest {
         assertNull(Geo.distanceKm(null, -8.0, 42.0, -8.0))
         assertNull(Geo.distanceKm(100.0, -8.0, 42.0, -8.0))
         assertNull(Geo.distanceKm(42.0, 200.0, 42.0, -8.0))
+    }
+
+    @Test fun cachedLocationIsAcceptedOnlyWhenAtMostFifteenMinutesOld() {
+        val now = 1_000_000L
+        assertTrue(isRecentLocation(now, now))
+        assertTrue(isRecentLocation(now - MAX_LAST_LOCATION_AGE_MS, now))
+        assertFalse(isRecentLocation(now - MAX_LAST_LOCATION_AGE_MS - 1, now))
+        assertFalse(isRecentLocation(now + 1, now))
     }
 }
