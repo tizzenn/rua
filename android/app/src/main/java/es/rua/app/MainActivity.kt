@@ -82,7 +82,7 @@ private fun RuaHome() {
     var filterCategory by remember { mutableStateOf(prefs.getString("filter_category", "Todas") ?: "Todas") }
     var radiusKm by remember { mutableFloatStateOf(prefs.getFloat("radius_km", 25f)) }
     var anchorCity by remember { mutableStateOf(prefs.getString("anchor_city", "") ?: "") }
-    var anchor by remember { mutableStateOf<GeoAnchor?>(null) }
+    var anchor by remember { mutableStateOf(prefs.getString("anchor_lat", null)?.toDoubleOrNull()?.let { lat -> prefs.getString("anchor_lon", null)?.toDoubleOrNull()?.let { lon -> GeoAnchor(prefs.getString("anchor_label", "Centro") ?: "Centro", lat, lon) } }) }
     var anchorLabel by remember { mutableStateOf("") }
     var locationStatus by remember { mutableStateOf("Elige una ciudad o usa tu ubicación") }
     var aboutOpen by remember { mutableStateOf(false) }
@@ -104,6 +104,7 @@ private fun RuaHome() {
             val found = withContext(Dispatchers.IO) { Geo.geocode(context, value) }
             anchor = found
             anchorLabel = value
+            if (found != null) prefs.edit().putString("anchor_lat", found.latitude.toString()).putString("anchor_lon", found.longitude.toString()).putString("anchor_label", value).apply()
             locationStatus = if (found != null) "Centro: $value" else "No pude localizar $value; el radio no se aplicará."
         }
     }
@@ -112,7 +113,7 @@ private fun RuaHome() {
         if (location == null) { locationStatus = "No hay ubicación reciente. Activa la ubicación del dispositivo e inténtalo de nuevo."; return }
         anchor = GeoAnchor("Mi ubicación", location.latitude, location.longitude)
         anchorLabel = "Mi ubicación"
-        prefs.edit().putString("anchor_mode", "current").apply()
+        prefs.edit().putString("anchor_mode", "current").putString("anchor_lat", location.latitude.toString()).putString("anchor_lon", location.longitude.toString()).putString("anchor_label", "Mi ubicación").apply()
         locationStatus = "Centro: mi ubicación"
     }
 
@@ -249,7 +250,7 @@ private fun RuaHome() {
                 }
             } else {
                 LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(visible, key = { it.id.ifBlank { it.title + it.startsAt } }) { ActivityCard(it, !interests.isEmpty && interests.matches(it), serverUrl) }
+                    items(visible, key = { it.id.ifBlank { it.title + it.startsAt } }) { ActivityCard(it, !interests.isEmpty && interests.matches(it), serverUrl, anchor) }
                 }
             }
         }
@@ -297,7 +298,7 @@ private fun FilterRow(label: String, options: List<String>, selected: String, on
 }
 
 @Composable
-private fun ActivityCard(activity: RuaActivity, starred: Boolean = false, agendaUrl: String = "") {
+private fun ActivityCard(activity: RuaActivity, starred: Boolean = false, agendaUrl: String = "", anchor: GeoAnchor? = null) {
     val context = LocalContext.current
     val date = activity.startsAt.take(10).let { raw ->
         runCatching { LocalDate.parse(raw).format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale("es", "ES"))).uppercase(Locale("es", "ES")) }.getOrDefault(raw)
@@ -331,6 +332,10 @@ private fun ActivityCard(activity: RuaActivity, starred: Boolean = false, agenda
             if (activity.entities.isNotEmpty()) Text(activity.entities.joinToString(" · "), color = Color(0xFFFFB19F), fontSize = 13.sp)
             Spacer(Modifier.height(5.dp))
             Text(listOf(activity.municipality, activity.venue).filter { it.isNotBlank() }.joinToString(" · "), color = Muted, fontSize = 12.sp)
+            if (anchor != null) {
+                val km = Geo.distanceKm(activity.latitude, activity.longitude, anchor.latitude, anchor.longitude)
+                Text(km?.let { "${it.toInt()} km desde ${anchor.label}" } ?: "Distancia no disponible", color = Muted, fontSize = 10.sp)
+            }
             if (activity.categories.isNotEmpty()) {
                 Spacer(Modifier.height(9.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { activity.categories.take(3).forEach { AssistChip(onClick = {}, label = { Text(it, fontSize = 10.sp) }, enabled = false) } }
