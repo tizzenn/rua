@@ -112,9 +112,11 @@ private fun RuaHome() {
                 val imported = RuaSettingsBackup.parse(json)
                 val newUrl = if (imported.serverUrl.isBlank()) "" else RuaApi.normalizeBaseUrl(imported.serverUrl)
                 val sourceChanged = newUrl != serverUrl
-                RuaSettingsBackup.apply(prefs, imported.copy(serverUrl = newUrl))
+                val notificationsAllowed = !imported.notifications || RuaNotifications.hasPermission(context)
+                val restoredNotifications = imported.notifications && notificationsAllowed
+                RuaSettingsBackup.apply(prefs, imported.copy(serverUrl = newUrl, notifications = restoredNotifications))
                 serverUrl = newUrl
-                notifications = imported.notifications
+                notifications = restoredNotifications
                 filterCity = imported.filterCity
                 filterCategory = imported.filterCategory
                 radiusKm = imported.radiusKm
@@ -133,8 +135,10 @@ private fun RuaHome() {
                     activities = emptyList()
                     lastUpdated = null
                 }
-                RuaNotifications.schedule(context, imported.notifications)
-                "Ajustes importados correctamente." + if (sourceChanged) " La agenda ha cambiado; se iniciará una nueva sincronización." else ""
+                RuaNotifications.schedule(context, restoredNotifications)
+                "Ajustes importados correctamente." +
+                    if (sourceChanged) " La agenda ha cambiado; se iniciará una nueva sincronización." else "" +
+                    if (imported.notifications && !notificationsAllowed) " Los avisos se han dejado desactivados porque Android no ha concedido el permiso de notificaciones." else ""
             }.getOrElse { "No se pudo importar: ${it.message ?: "archivo no válido"}" }
         }
     }
