@@ -256,9 +256,9 @@ class TestRunAndNotify(Base):
     def test_5_api_profile_and_activities_highlight(self):
         base = f"http://127.0.0.1:{self.api.server_port}"
         prof = json.loads(urllib.request.urlopen(base + "/api/profile").read())
-        self.assertEqual((prof["highlight"], prof["notify"], prof["show_others"]), (["rap"], ["rap"], True))
+        self.assertEqual((prof["highlight"], prof["notify"], prof["show_others"]), ([], [], True))
         acts = json.loads(urllib.request.urlopen(base + "/api/activities").read())["activities"]
-        self.assertTrue(all("highlight" in a and "notified_at" not in a for a in acts))
+        self.assertTrue(all("highlight" not in a and "notified_at" not in a for a in acts))
 
     def test_6_inspect_runs_and_explains(self):
         (CONF / "sources.json").write_text(json.dumps([{"name": "ICS local", "type": "ics", "model": "activity", "status": "announced",
@@ -428,7 +428,7 @@ class TestFreeHosting(Base):
         self.new("Sitio Taller Uno", cats_=("talleres",))
         out = TMP / "site1"
         info = publish_static.build(str(out))
-        self.assertGreaterEqual(info["highlighted"], 1)
+        self.assertEqual(info["highlighted"], 0)
         for name in ("index.html", "activities.json", "profile.json", "categories.json", "status.json", "feed.xml", ".nojekyll",
                      "api/activities", "api/profile", "api/categories", "api/status"):
             self.assertTrue((out / name).exists(), name)
@@ -443,11 +443,11 @@ class TestFreeHosting(Base):
 
     def test_rss_only_highlighted_escaped_and_cancelled_marked(self):
         self.new("Rss <b>Rap</b> & Co"); self.new("Rss Taller", cats_=("talleres",)); self.new("Rss Cancelado Rap", status="cancelled")
-        feed = publish_static.rss(core.get_activities(limit=1000), "https://u.github.io/rua", core.get_profile())
+        feed = publish_static.rss(core.get_activities(limit=1000), "https://u.github.io/rua")
         root = ET.fromstring(feed)                       # XML válido aunque el título tenga <b> y &
         titles = [i.findtext("title") for i in root.iter("item")]
         self.assertIn("Rss <b>Rap</b> & Co", titles); self.assertIn("[CANCELADO] Rss Cancelado Rap", titles)
-        self.assertNotIn("Rss Taller", titles)
+        self.assertIn("Rss Taller", titles)
         self.assertTrue(any("rua:activity:" in (g.text or "") and g.text.endswith(":cancelled") for g in root.iter("guid")))
         self.assertIn("https://u.github.io/rua/feed.xml", feed)
 
@@ -1088,17 +1088,14 @@ class TestReachNotificationsAndExport(ReachBase):
         with contextlib.redirect_stdout(io.StringIO()): publish_static.build(str(out))
         data = json.loads((out / "activities.json").read_text(encoding="utf-8"))
         titles = {a["title"]: a for a in data["activities"]}
-        self.assertNotIn("Pop Export", titles)                                                      # show_others=false: sin nivel de interés no se publica
+        self.assertIn("Pop Export", titles)  # la publicación es general y no aplica filtros personales
         hard = titles["Hard GZ Export"]
-        self.assertEqual((hard["tier"], hard["highlight"], hard["why"]), ("followed", True, ["Sigues a Hard GZ"]))
-        self.assertEqual(set(hard["dist"]), {"Ourense", "Vigo", "Santiago de Compostela", "Lugo", "A Coruña"}); self.assertLess(hard["dist"]["Vigo"], 15)
-        self.assertTrue(all(k not in hard for k in ("fingerprint", "created_at")))
+        self.assertTrue(all(k not in hard for k in ("fingerprint", "created_at", "tier", "why", "dist", "highlight")))
         prof = json.loads((out / "profile.json").read_text(encoding="utf-8"))
-        self.assertEqual(prof["follow"], ["Hard GZ", "Los Niños del Caminito"])
-        self.assertEqual([a["name"] for a in prof["reach"]["anchors"]], ["Ourense", "Vigo", "Santiago de Compostela", "Lugo", "A Coruña"])
-        self.assertIn("escapada", prof["reach"]["modes"]); self.assertIn(prof["reach"]["factor_now"], (0.7, 1.0))
+        self.assertEqual((prof["follow"], prof["highlight"], prof["notify"]), ([], [], []))
+        self.assertIsNone(prof["reach"])
         feed = (out / "feed.xml").read_text(encoding="utf-8")
-        self.assertIn("Hard GZ Export", feed); self.assertNotIn("Pop Export", feed)
+        self.assertIn("Hard GZ Export", feed); self.assertIn("Pop Export", feed)
 
     def test_export_without_reach_is_unchanged(self):
         self.set_profile(reach=None)
