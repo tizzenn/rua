@@ -89,9 +89,8 @@ private fun RuaHome() {
     var aboutOpen by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(serverUrl.isBlank()) }
     var interests by remember { mutableStateOf(Interests(
-        prefs.getStringSet("interest_categories", emptySet()).orEmpty().toSet(),
-        prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().toSet(),
-        prefs.getStringSet("interest_artists", emptySet()).orEmpty().toSet())) }
+        followedArtists = prefs.getStringSet("interest_artists", emptySet()).orEmpty().toSet(),
+        musicStyles = prefs.getStringSet("interest_music_styles", emptySet()).orEmpty().toSet())) }
     var onlyInterests by remember { mutableStateOf(prefs.getBoolean("only_interests", false)) }
     var interestsOpen by remember { mutableStateOf(false) }
     var categoryNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -186,9 +185,10 @@ private fun RuaHome() {
 
     fun saveInterests(value: Interests) {
         interests = value
-        prefs.edit().putStringSet("interest_categories", value.categories)
-            .putStringSet("interest_municipalities", value.municipalities)
-            .putStringSet("interest_artists", value.followedArtists).apply()
+        prefs.edit().putStringSet("interest_categories", emptySet())
+            .putStringSet("interest_municipalities", emptySet())
+            .putStringSet("interest_artists", value.followedArtists)
+            .putStringSet("interest_music_styles", value.musicStyles).apply()
         if (value.isEmpty && onlyInterests) { onlyInterests = false; prefs.edit().putBoolean("only_interests", false).apply() }
     }
 
@@ -222,7 +222,6 @@ private fun RuaHome() {
 
     val categories = remember(activities) { activities.flatMap { it.categories }.distinct().sorted() }
     val cities = remember(activities) { Activities.municipalities(activities) }
-    val categoryChoices = remember(activities, categoryNames, interests) { Activities.categoryChoices(activities, categoryNames, interests.categories) }
     LaunchedEffect(cities) { if (filterCity != "Todas" && filterCity !in cities) { filterCity = "Todas"; prefs.edit().putString("filter_city", "Todas").apply() } }
     val visible = remember(activities, search, filterCity, filterCategory, interests, onlyInterests, anchor, radiusKm) {
         Activities.ordered(activities.filter { a ->
@@ -313,7 +312,7 @@ private fun RuaHome() {
         }
     }
 
-    if (interestsOpen) InterestsDialog(interests, categoryChoices, cities,
+    if (interestsOpen) InterestsDialog(interests,
         onDismiss = { interestsOpen = false; settingsOpen = true },
         onSave = { saveInterests(it); interestsOpen = false; settingsOpen = true })
 
@@ -566,25 +565,24 @@ private fun AboutSearchDialog(onDismiss: () -> Unit) {
 
 @Composable
 private fun InterestsDialog(
-    interests: Interests, categoryChoices: Map<String, String>, municipalities: List<String>,
-    onDismiss: () -> Unit, onSave: (Interests) -> Unit
+    interests: Interests,
+    onDismiss: () -> Unit,
+    onSave: (Interests) -> Unit
 ) {
-    var cats by remember(interests) { mutableStateOf(interests.categories) }
-    var places by remember(interests) { mutableStateOf(interests.municipalities) }
+    var styles by remember(interests) { mutableStateOf(interests.musicStyles) }
     var artists by remember(interests) { mutableStateOf(interests.followedArtists.toList().sorted()) }
     var artistDraft by remember(interests) { mutableStateOf("") }
-    var municipalityDraft by remember(interests) { mutableStateOf("") }
-    val placeOptions = (municipalities + places).distinct().sorted()
+    var editingArtist by remember(interests) { mutableStateOf<String?>(null) }
+    var artistSearch by remember(interests) { mutableStateOf("") }
 
-    fun addArtists() {
-        val additions = artistDraft.split(",", "\n", ";").map { it.trim() }.filter { it.isNotEmpty() }
-        artists = (artists + additions).distinctBy { it.lowercase(Locale.ROOT) }.sorted()
+    fun saveArtist() {
+        val name = artistDraft.trim()
+        if (name.isBlank()) return
+        val old = editingArtist
+        artists = (if (old == null) artists else artists - old)
+            .filterNot { it.equals(name, true) }.plus(name).distinctBy { it.lowercase(Locale.ROOT) }.sorted()
         artistDraft = ""
-    }
-    fun addMunicipality() {
-        val name = municipalityDraft.trim()
-        if (name.isNotEmpty() && places.none { it.equals(name, true) }) places = places + name
-        municipalityDraft = ""
+        editingArtist = null
     }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -595,65 +593,75 @@ private fun InterestsDialog(
             Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("TU PERFIL LOCAL", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-                        Text("Favoritos y lugares", fontSize = 22.sp, fontWeight = FontWeight.Black)
+                        Text("TU PERFIL MUSICAL", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                        Text("Estilos y artistas", fontSize = 22.sp, fontWeight = FontWeight.Black)
                     }
                     TextButton(onClick = onDismiss) { Text("CERRAR", color = Muted) }
                 }
-                Text("Estas preferencias se guardan en el móvil. No se envían a la agenda ni al servidor.", color = Muted, fontSize = 12.sp)
+                Text("Tus preferencias se guardan en este dispositivo. No se envían a la agenda ni a ningún catálogo externo.", color = Muted, fontSize = 12.sp)
                 HorizontalDivider(color = Color(0xFF393939))
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    SettingsSection("ARTISTAS Y GRUPOS FAVORITOS", "Sus actividades aparecerán destacadas y podrán generar avisos.") {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = artistDraft, onValueChange = { artistDraft = it },
-                                modifier = Modifier.weight(1f), singleLine = true,
-                                label = { Text("Artista o grupo") }, placeholder = { Text("Nombre…") }
-                            )
-                            Button(onClick = { addArtists() }, enabled = artistDraft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("AÑADIR") }
+                    SettingsSection("ESTILOS MUSICALES", "Combina todas las etiquetas que quieras. Rúa buscará coincidencias en los datos publicados de cada actividad.") {
+                        MusicStyles.all.chunked(2).forEach { pair ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                pair.forEach { style ->
+                                    FilterChip(
+                                        selected = style.id in styles,
+                                        onClick = { styles = if (style.id in styles) styles - style.id else styles + style.id },
+                                        label = { Text(style.label, fontSize = 11.sp) },
+                                        modifier = Modifier.weight(1f),
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = Accent.copy(alpha = 0.22f),
+                                            selectedLabelColor = Color.White
+                                        )
+                                    )
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
                         }
-                        if (artists.isEmpty()) Text("Todavía no tienes favoritos. Añade artistas o grupos.", color = Muted, fontSize = 12.sp)
-                        artists.forEach { artist ->
+                        Text("${styles.size} estilos seleccionados", color = Muted, fontSize = 11.sp)
+                    }
+                    SettingsSection("MIS ARTISTAS Y GRUPOS", "Añade cualquier nombre, conocido o local. No comprobamos ni limitamos el catálogo: tú controlas tu directorio.") {
+                        OutlinedTextField(
+                            value = artistDraft, onValueChange = { artistDraft = it },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            label = { Text(if (editingArtist == null) "Añadir artista o grupo" else "Editar nombre") },
+                            placeholder = { Text("Nombre del artista…") }
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            if (editingArtist != null) TextButton(onClick = { editingArtist = null; artistDraft = "" }) { Text("CANCELAR", color = Muted) }
+                            Button(onClick = { saveArtist() }, enabled = artistDraft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
+                                Text(if (editingArtist == null) "AÑADIR" else "GUARDAR CAMBIOS")
+                            }
+                        }
+                        OutlinedTextField(
+                            value = artistSearch, onValueChange = { artistSearch = it },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            label = { Text("Buscar en mis artistas") }
+                        )
+                        val shownArtists = artists.filter { it.contains(artistSearch, true) }
+                        if (artists.isEmpty()) Text("Tu directorio está vacío. Añade el primer artista o grupo.", color = Muted, fontSize = 12.sp)
+                        shownArtists.forEach { artist ->
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("★", color = Accent)
                                 Text(artist, modifier = Modifier.weight(1f).padding(start = 10.dp), fontSize = 14.sp)
-                                TextButton(onClick = { artists = artists - artist }) { Text("QUITAR", color = Muted, fontSize = 10.sp) }
+                                TextButton(onClick = { editingArtist = artist; artistDraft = artist }) { Text("EDITAR", color = Accent, fontSize = 10.sp) }
+                                TextButton(onClick = { artists = artists - artist; if (editingArtist == artist) { editingArtist = null; artistDraft = "" } }) {
+                                    Text("QUITAR", color = Muted, fontSize = 10.sp)
+                                }
                             }
                         }
+                        Text("${artists.size} artistas y grupos guardados", color = Muted, fontSize = 11.sp)
                     }
-                    SettingsSection("MIS AYUNTAMIENTOS", "Selecciona los municipios que quieres seguir. También puedes añadir uno aunque todavía no aparezca en la agenda.") {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = municipalityDraft, onValueChange = { municipalityDraft = it },
-                                modifier = Modifier.weight(1f), singleLine = true,
-                                label = { Text("Añadir ayuntamiento") }, placeholder = { Text("Nombre del municipio") }
-                            )
-                            Button(onClick = { addMunicipality() }, enabled = municipalityDraft.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("AÑADIR") }
-                        }
-                        if (placeOptions.isEmpty()) Text("Aún no hay municipios. Puedes añadirlos arriba.", color = Muted, fontSize = 12.sp)
-                        placeOptions.forEach { place ->
-                            CheckRow(place, place in places) { enabled ->
-                                places = if (enabled) places + place else places - place
-                            }
-                        }
-                        Text("${places.size} municipios seleccionados", color = Muted, fontSize = 11.sp)
-                    }
-                    SettingsSection("TEMAS Y CATEGORÍAS", "Elige los tipos de actividad que te interesan.") {
-                        if (categoryChoices.isEmpty()) Text("Todavía no hay temas disponibles en esta agenda.", color = Muted, fontSize = 12.sp)
-                        categoryChoices.entries.sortedBy { it.value }.forEach { entry ->
-                            CheckRow(entry.value, entry.key in cats) { enabled ->
-                                cats = if (enabled) cats + entry.key else cats - entry.key
-                            }
-                        }
-                    }
-                    Text("Si activas «Mostrar solo mis intereses», se ocultarán los eventos que no coincidan. Si no seleccionas ningún interés, Rúa seguirá mostrando la agenda completa.", color = Muted, fontSize = 11.sp)
+                    Text("Los estilos se detectan a partir del título, descripción y etiquetas que publica la agenda. Si una actividad no incluye información musical suficiente, puede no coincidir. Los favoritos se comparan con los nombres de artistas publicados por la agenda.", color = Muted, fontSize = 11.sp)
+                    Text("El radio y el centro geográfico determinan la distancia. No necesitas mantener una segunda lista de ayuntamientos favoritos.", color = Muted, fontSize = 11.sp)
                 }
                 HorizontalDivider(color = Color(0xFF393939))
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { cats = emptySet(); places = emptySet(); artists = emptyList() }) { Text("LIMPIAR TODO", color = Muted) }
+                    TextButton(onClick = { styles = emptySet(); artists = emptyList(); editingArtist = null; artistDraft = "" }) { Text("LIMPIAR TODO", color = Muted) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = onDismiss) { Text("CANCELAR", color = Muted) }
-                        Button(onClick = { onSave(Interests(cats, places, artists.toSet())) }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("GUARDAR") }
+                        Button(onClick = { onSave(Interests(followedArtists = artists.toSet(), musicStyles = styles)) }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("GUARDAR") }
                     }
                 }
             }
