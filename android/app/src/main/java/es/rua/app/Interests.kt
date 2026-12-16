@@ -54,10 +54,6 @@ object Activities {
     fun ordered(activities: List<RuaActivity>, interests: Interests): List<RuaActivity> =
         if (interests.isEmpty) activities else activities.sortedByDescending { interests.matches(it) }
 
-    /** Intereses iniciales: lo que la agenda propone avisar (o destacar), sin tocar los lugares. */
-    fun defaultInterests(profile: RuaProfile): Interests =
-        Interests(categories = (profile.notify.ifEmpty { profile.highlight }).toSet())
-
     /** Temas a ofrecer: solo los que existen en los datos (más los ya elegidos), con su nombre legible si se conoce. */
     fun categoryChoices(activities: List<RuaActivity>, names: Map<String, String>, selected: Set<String>): Map<String, String> {
         val present = activities.flatMap { it.categoryIds }.toSet() + selected
