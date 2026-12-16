@@ -111,6 +111,7 @@ object RuaSettingsBackup {
             .putStringSet("interest_categories", value.categories)
             .putStringSet("interest_municipalities", value.municipalities)
             .putBoolean("only_interests", value.onlyInterests)
+            .putBoolean("interests_initialized", true)
             .apply {
                 if (value.anchorLat == null || value.anchorLon == null) {
                     remove("anchor_lat"); remove("anchor_lon")
