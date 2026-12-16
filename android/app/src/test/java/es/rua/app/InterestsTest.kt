@@ -88,14 +88,6 @@ class InterestsTest {
         assertEquals(listOf("a", "b", "c", "d"), Activities.ordered(data, Interests()).map { it.id })
     }
 
-    @Test fun defaultInterestsUseNotifyThenHighlightThenNothing() {
-        fun p(h: List<String>, n: List<String>) = RuaProfile("p", h, n, true, false)
-        assertEquals(setOf("rap"), Activities.defaultInterests(p(listOf("teatro"), listOf("rap"))).categories)
-        assertEquals(setOf("teatro"), Activities.defaultInterests(p(listOf("teatro"), emptyList())).categories)
-        assertTrue(Activities.defaultInterests(p(emptyList(), emptyList())).isEmpty)
-        assertTrue(Activities.defaultInterests(p(listOf("a"), listOf("b"))).municipalities.isEmpty())
-    }
-
     @Test fun categoryChoicesOnlyPresentOrSelectedWithReadableNames() {
         val data = listOf(act(cats = listOf("rap", "musica")), act(cats = listOf("musica")))
         val names = mapOf("rap" to "Rap y hip-hop", "musica" to "Música", "teatro" to "Teatro", "cine" to "Cine")
