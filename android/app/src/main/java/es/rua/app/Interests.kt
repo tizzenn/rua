@@ -35,7 +35,8 @@ object Activities {
             val previous = knownStates[key(activity)]
             val current = statusFingerprint(activity)
             when {
-                previous == null -> Notice(activity, statusChanged = false)
+                previous == null && current !in setOf("cancelled", "canceled") -> Notice(activity, statusChanged = false)
+                previous == null -> null
                 previous != current -> Notice(activity, statusChanged = true)
                 else -> null
             }
