@@ -107,6 +107,7 @@ private fun RuaHome() {
             anchor = found
             anchorLabel = value
             if (found != null) prefs.edit().putString("anchor_lat", found.latitude.toString()).putString("anchor_lon", found.longitude.toString()).putString("anchor_label", value).apply()
+            else prefs.edit().remove("anchor_lat").remove("anchor_lon").remove("anchor_label").apply()
             locationStatus = if (found != null) "Centro: $value" else "No pude localizar $value; el radio no se aplicará."
         }
     }
