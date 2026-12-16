@@ -4,12 +4,22 @@ package es.rua.app
  * Intereses de cada persona. Vacío = sin filtro: la app no asume ningún lugar ni ningún tema.
  * Los temas son ids de categoría de la agenda; los lugares, nombres de municipio.
  */
-data class Interests(val categories: Set<String> = emptySet(), val municipalities: Set<String> = emptySet()) {
-    val isEmpty: Boolean get() = categories.isEmpty() && municipalities.isEmpty()
+data class Interests(
+    val categories: Set<String> = emptySet(),
+    val municipalities: Set<String> = emptySet(),
+    val followedArtists: Set<String> = emptySet()
+) {
+    val isEmpty: Boolean get() = categories.isEmpty() && municipalities.isEmpty() && followedArtists.isEmpty()
 
-    fun matches(a: RuaActivity): Boolean =
-        (categories.isEmpty() || a.categoryIds.any { it in categories }) &&
-        (municipalities.isEmpty() || municipalities.any { it.equals(a.municipality, ignoreCase = true) })
+    fun matches(a: RuaActivity): Boolean {
+        val hasTopicPreference = categories.isNotEmpty() || followedArtists.isNotEmpty()
+        val topicMatch = !hasTopicPreference ||
+            a.categoryIds.any { it in categories } ||
+            a.entities.any { entity -> followedArtists.any { it.equals(entity, ignoreCase = true) } }
+        val placeMatch = municipalities.isEmpty() ||
+            municipalities.any { it.equals(a.municipality, ignoreCase = true) }
+        return topicMatch && placeMatch
+    }
 }
 
 object Activities {
