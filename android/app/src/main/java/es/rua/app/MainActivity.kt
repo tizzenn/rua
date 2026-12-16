@@ -108,8 +108,7 @@ private fun RuaHome() {
     val importSettingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             backupStatus = runCatching {
-                val json = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                    ?: error("No se pudo leer el archivo seleccionado.")
+                val json = readSettingsBackup(context, uri)
                 val imported = RuaSettingsBackup.parse(json)
                 val newUrl = if (imported.serverUrl.isBlank()) "" else RuaApi.normalizeBaseUrl(imported.serverUrl)
                 val sourceChanged = newUrl != serverUrl
@@ -552,5 +551,25 @@ private fun CheckRow(label: String, checked: Boolean, onChange: (Boolean) -> Uni
     Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }, verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked = checked, onCheckedChange = onChange)
         Text(label, fontSize = 14.sp)
+    }
+}
+
+
+/** Lee copias seleccionadas por el usuario con un límite antes de reservar memoria sin control. */
+private fun readSettingsBackup(context: Context, uri: Uri): String {
+    val input = context.contentResolver.openInputStream(uri)
+        ?: error("No se pudo leer el archivo seleccionado.")
+    return input.bufferedReader(Charsets.UTF_8).use { reader ->
+        val output = StringBuilder()
+        val buffer = CharArray(8192)
+        while (true) {
+            val count = reader.read(buffer)
+            if (count < 0) break
+            require(output.length + count <= 1_000_000) {
+                "El archivo de ajustes supera el tamaño máximo de 1 MB."
+            }
+            output.append(buffer, 0, count)
+        }
+        output.toString()
     }
 }
