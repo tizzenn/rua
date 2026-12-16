@@ -5,6 +5,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayInputStream
+import java.io.IOException
 
 class RuaApiTest {
     @Test fun trimsTrailingSlash() {
@@ -28,6 +30,15 @@ class RuaApiTest {
         assertThrows(IllegalArgumentException::class.java) { RuaApi.normalizeBaseUrl("https://agenda.example?token=secret") }
         assertThrows(IllegalArgumentException::class.java) { RuaApi.normalizeBaseUrl("https://agenda.example/#fragment") }
         assertThrows(IllegalArgumentException::class.java) { RuaApi.normalizeBaseUrl("https://agenda.example:70000") }
+    }
+
+
+    @Test fun responseReaderEnforcesByteLimitAndPreservesUtf8() {
+        val content = "Rúa · Ourense"
+        assertEquals(content, readUtf8Limited(ByteArrayInputStream(content.toByteArray(Charsets.UTF_8)), 100))
+        assertThrows(IOException::class.java) {
+            readUtf8Limited(ByteArrayInputStream(content.toByteArray(Charsets.UTF_8)), 4)
+        }
     }
 
     private val sample = """
