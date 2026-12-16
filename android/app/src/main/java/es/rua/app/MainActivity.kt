@@ -509,8 +509,8 @@ private fun AboutSearchDialog(onDismiss: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Text("No hay una lista oculta de artistas que siempre aparezcan. Los artistas seguidos y el descubrimiento avanzado pertenecen al motor web; esta versión Android muestra los datos y categorías que expone la agenda.", color = Muted, fontSize = 12.sp)
         } }, confirmButton = { TextButton(onClick = onDismiss) { Text("ENTENDIDO", color = Accent) } }, containerColor = SurfaceDark)
-    )
 }
+
 @Composable
 private fun InterestsDialog(
     interests: Interests, categoryChoices: Map<String, String>, municipalities: List<String>, profile: RuaProfile?,
