@@ -236,6 +236,21 @@ Para una ejecución local, configura `RUA_CONFIG_DIR` (por defecto `instance-con
 `python configure.py`. En GitHub Actions se pueden guardar los JSON privados como secretos del repositorio:
 `RUA_INSTANCE_JSON` y `RUA_PROFILE_JSON`. Si no se definen, la publicación será una agenda general sin perfil.
 
+Copia privada completa (instancia + perfil), con validación y sin sobrescribir por accidente:
+
+```bash
+python tools/private_config.py export ~/rua-private-instance-backup.json
+python tools/private_config.py import ~/rua-private-instance-backup.json --replace
+```
+
+El formato `es.rua.private-instance` es una copia del perfil del motor del servidor; no es el backup de Ajustes Android.
+Para GitHub Actions, extrae cada objeto y guárdalo como secreto (nunca como archivo del repositorio):
+
+```bash
+jq -c '.instance' ~/rua-private-instance-backup.json | gh secret set RUA_INSTANCE_JSON
+jq -c '.profile' ~/rua-private-instance-backup.json | gh secret set RUA_PROFILE_JSON
+```
+
 ## Ámbito geográfico (municipio)
 Orden de decisión para cada actividad: 1) **`venues.json`** (municipio real del local; p. ej. *Sala Queen* está en **Mos**,
 aunque algún agregador la ponga en Vigo), 2) el campo de municipio de la fuente (ICS: «Lugar - Municipio»; Xacobeo: ciudad
@@ -357,7 +372,7 @@ Rúa separa tres preguntas que antes iban mezcladas:
 | **¿Hasta dónde voy?** | `profile.json › reach` | radios configurables alrededor de los centros privados; temporadas y modos opcionales |
 
 **Niveles de interés** (de más a menos), cada uno con su radio:
-- **Sigues** (`follow`): artistas por nombre o alias (`LNDC`). Se aceptan lejos (`reach.tiers.followed`, 250 km) y siempre avisan.
+- **Sigues** (`follow`): artistas por nombre o alias (`Alias A`). Se aceptan lejos (`reach.tiers.followed`, 250 km) y siempre avisan.
 - **Para ti**: encaja con tus temas (`highlight`, p. ej. «rap», detectado por etiquetas, palabras clave o el catálogo `artists.json`). Radio normal de cada ancla.
 - **Por descubrir**: música sin etiqueta de tu género en una **sala donde suele haber lo que te gusta** (≥3 actos y ≥30 % de interés, aprendido de tus propios datos). Radio reducido (×0,6). Sirve para encontrar grupos emergentes que no conoces. No avisa salvo que lo pidas en `notify_tiers`.
 
