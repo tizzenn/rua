@@ -5,9 +5,13 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URI
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.io.IOException
 
 /** Cliente HTTP pequeño: sin SDKs propietarios ni dependencias de terceros. */
 object RuaApi {
+    private const val MAX_API_RESPONSE_BYTES = 8 * 1024 * 1024
     fun activities(baseUrl: String): List<RuaActivity> = parseActivities(get(baseUrl, "/api/activities"))
 
     /** Perfil por defecto que propone la agenda (destacados y avisos). null si el servidor no lo ofrece. */
@@ -23,13 +27,14 @@ object RuaApi {
             requestMethod = "GET"
             connectTimeout = 10_000
             readTimeout = 15_000
+            instanceFollowRedirects = false
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Cache-Control", "no-cache")
         }
         try {
             val code = connection.responseCode
             val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val body = stream?.use { readUtf8Limited(it, MAX_API_RESPONSE_BYTES) }.orEmpty()
             if (code !in 200..299) throw IllegalStateException("El servidor respondió HTTP $code")
             return body
         } finally { connection.disconnect() }
@@ -122,3 +127,20 @@ data class RuaProfile(
     val name: String, val highlight: List<String>, val notify: List<String>,
     val showOthers: Boolean, val example: Boolean
 )
+
+
+/** Evita que una agenda remota/configurada provoque una reserva de memoria ilimitada. */
+internal fun readUtf8Limited(input: InputStream, maxBytes: Int): String {
+    require(maxBytes >= 0) { "El límite de lectura no puede ser negativo." }
+    val output = ByteArrayOutputStream(minOf(maxBytes, 8192))
+    val buffer = ByteArray(8192)
+    var total = 0
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        if (total + count > maxBytes) throw IOException("La respuesta de la agenda supera el límite configurado.")
+        output.write(buffer, 0, count)
+        total += count
+    }
+    return output.toString(Charsets.UTF_8.name())
+}
