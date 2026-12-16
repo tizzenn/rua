@@ -389,7 +389,7 @@ python tools/build_places.py --provinces 15,27,32,36 # regenera places.csv (otra
 **Límites a tener en cuenta**
 - La distancia es en línea recta, no por carretera ni por tiempo de viaje.
 - Los grupos emergentes que solo anuncian en redes sociales no los ve ninguna fuente: «Por descubrir» solo encuentra lo que está en las agendas y ticketing que se leen.
-- La app Android 0.2.0 usa categorías y municipios propios; todavía **no** usa el alcance por distancia (pendiente).
+- La app Android 0.3.0 incorpora centro por ubicación o municipio, radio ajustable, filtros en Ajustes, compartir y añadir al calendario. Las funciones nuevas están en la rama `android/geo-experience` hasta que CI y las pruebas en dispositivo se validen.
 
 ## Revisión técnica (resumen de lo corregido)
 Tests aislados de tu configuración (`tests/fixtures`); duplicados que fusionaban eventos distintos; exposiciones largas descartadas como «pasado» (ahora se usa el fin del evento);
