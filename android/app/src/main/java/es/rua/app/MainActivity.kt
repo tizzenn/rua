@@ -94,6 +94,52 @@ private fun RuaHome() {
     var profile by remember { mutableStateOf<RuaProfile?>(null) }
     var categoryNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val scope = rememberCoroutineScope()
+    var backupStatus by remember { mutableStateOf<String?>(null) }
+    val exportSettingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            backupStatus = runCatching {
+                val json = RuaSettingsBackup.export(prefs)
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(json) }
+                    ?: error("No se pudo abrir el archivo de destino.")
+                "Copia de ajustes exportada correctamente."
+            }.getOrElse { "No se pudo exportar: ${it.message ?: "error desconocido"}" }
+        }
+    }
+    val importSettingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            backupStatus = runCatching {
+                val json = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    ?: error("No se pudo leer el archivo seleccionado.")
+                val imported = RuaSettingsBackup.parse(json)
+                val newUrl = if (imported.serverUrl.isBlank()) "" else RuaApi.normalizeBaseUrl(imported.serverUrl)
+                val sourceChanged = newUrl != serverUrl
+                RuaSettingsBackup.apply(prefs, imported.copy(serverUrl = newUrl))
+                serverUrl = newUrl
+                notifications = imported.notifications
+                filterCity = imported.filterCity
+                filterCategory = imported.filterCategory
+                radiusKm = imported.radiusKm
+                anchorCity = imported.anchorCity
+                cityQuery = imported.anchorCity
+                anchorLabel = imported.anchorLabel
+                anchor = imported.anchorLat?.toDoubleOrNull()?.let { lat ->
+                    imported.anchorLon?.toDoubleOrNull()?.let { lon -> GeoAnchor(imported.anchorLabel.ifBlank { "Centro" }, lat, lon) }
+                }
+                interests = Interests(imported.categories, imported.municipalities)
+                onlyInterests = imported.onlyInterests
+                if (sourceChanged) {
+                    prefs.edit().putBoolean("interests_initialized", true).putBoolean("baseline_initialized", false)
+                        .remove("known_activity_ids").apply()
+                    profile = null
+                    activities = emptyList()
+                    lastUpdated = null
+                }
+                RuaNotifications.schedule(context, imported.notifications)
+                if (newUrl.isNotBlank()) refresh()
+                "Ajustes importados correctamente." + if (sourceChanged) " La agenda ha cambiado; se iniciará una nueva sincronización." else ""
+            }.getOrElse { "No se pudo importar: ${it.message ?: "archivo no válido"}" }
+        }
+    }
 
     fun chooseCity(value: String) {
         anchorCity = value
@@ -265,8 +311,10 @@ private fun RuaHome() {
     if (interestsOpen) InterestsDialog(interests, categoryChoices, cities, profile,
         onDismiss = { interestsOpen = false }, onSave = { saveInterests(it); interestsOpen = false })
 
-    if (settingsOpen) SettingsDialog(serverUrl, notifications, filterCity, filterCategory, cities, categories, onlyInterests,
+    if (settingsOpen) SettingsDialog(serverUrl, notifications, filterCity, filterCategory, cities, categories, onlyInterests, backupStatus,
         onDismiss = { settingsOpen = false }, onEditInterests = { settingsOpen = false; interestsOpen = true },
+        onExportSettings = { backupStatus = null; exportSettingsLauncher.launch("rua-ajustes.json") },
+        onImportSettings = { backupStatus = null; importSettingsLauncher.launch(arrayOf("application/json", "text/json", "text/plain")) },
         onAbout = { aboutOpen = true }, onCity = { filterCity = it; prefs.edit().putString("filter_city", it).apply() },
         onCategory = { filterCategory = it; prefs.edit().putString("filter_category", it).apply() },
         onOnlyInterests = { onlyInterests = it; prefs.edit().putBoolean("only_interests", it).apply() },
@@ -405,7 +453,7 @@ private fun openUrl(context: Context, url: String) {
 }
 
 @Composable
-private fun SettingsDialog(current: String, notifications: Boolean, selectedCity: String, selectedCategory: String, cities: List<String>, categories: List<String>, onlyInterests: Boolean, onDismiss: () -> Unit, onEditInterests: () -> Unit, onAbout: () -> Unit, onCity: (String) -> Unit, onCategory: (String) -> Unit, onOnlyInterests: (Boolean) -> Unit, onNotifications: (Boolean) -> Unit, onSave: (String) -> Unit) {
+private fun SettingsDialog(current: String, notifications: Boolean, selectedCity: String, selectedCategory: String, cities: List<String>, categories: List<String>, onlyInterests: Boolean, backupStatus: String?, onDismiss: () -> Unit, onEditInterests: () -> Unit, onExportSettings: () -> Unit, onImportSettings: () -> Unit, onAbout: () -> Unit, onCity: (String) -> Unit, onCategory: (String) -> Unit, onOnlyInterests: (Boolean) -> Unit, onNotifications: (Boolean) -> Unit, onSave: (String) -> Unit) {
     var value by remember(current) { mutableStateOf(current) }
     AlertDialog(onDismissRequest = onDismiss,
         title = { Text("Ajustes de Rúa") },
@@ -426,6 +474,16 @@ private fun SettingsDialog(current: String, notifications: Boolean, selectedCity
                 Text("AVISOS", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Novedades cada 6 h aprox.", color = Muted, fontSize = 12.sp); Spacer(Modifier.weight(1f)); Switch(checked = notifications, onCheckedChange = onNotifications) }
                 Text("La primera sincronización establece una línea base silenciosa. Android puede retrasar los avisos.", color = Muted, fontSize = 11.sp)
+                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(8.dp))
+                Text("COPIA DE SEGURIDAD", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("Exporta tus ajustes a un archivo JSON para guardarlos o pasarlos a otro móvil. Importar sustituye los ajustes actuales.", color = Muted, fontSize = 12.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onExportSettings, modifier = Modifier.weight(1f)) { Text("EXPORTAR") }
+                    OutlinedButton(onClick = onImportSettings, modifier = Modifier.weight(1f)) { Text("IMPORTAR") }
+                }
+                if (backupStatus != null) Text(backupStatus, color = Muted, fontSize = 11.sp)
+                Text("La copia incluye la URL de agenda, filtros, intereses, radio y centro geográfico (también sus coordenadas). Guárdala en un lugar privado. No incluye historial de avisos ni permisos del sistema.", color = Muted, fontSize = 11.sp)
                 Spacer(Modifier.height(8.dp))
                 TextButton(onClick = onAbout) { Text("¿QUÉ BUSCA RÚA Y CÓMO FILTRA?", color = Accent) }
             }
