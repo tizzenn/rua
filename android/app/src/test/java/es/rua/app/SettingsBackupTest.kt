@@ -58,6 +58,20 @@ class SettingsBackupTest {
         }
     }
 
+    @Test fun rejectsMalformedOrParameterizedBaseUrls() {
+        listOf(
+            "https://",
+            "https://example.org?token=secret",
+            "https://example.org#fragment",
+            "https://example.org:99999",
+            "https://user:pass@example.org"
+        ).forEach { url ->
+            assertThrows("URL should be rejected: $url", IllegalArgumentException::class.java) {
+                RuaSettingsBackup.parse(backup(validSettings().put("server_url", url)))
+            }
+        }
+    }
+
     @Test fun disablesOnlyInterestsWhenNoInterestIsSelected() {
         val result = RuaSettingsBackup.parse(backup(validSettings()
             .put("interest_categories", org.json.JSONArray())
