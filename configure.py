@@ -8,7 +8,7 @@
   python configure.py --anchors "Ourense:25,Vigo:25,Lugo:25" --follow "Hard GZ,LNDC"   # alcance personal por distancia
   python configure.py --no-reach                               # vuelve a la lista de municipios
 
-Escribe instance.json (dónde) y profile.json (qué destacar/avisar) en RUA_CONFIG_DIR o junto al código.
+Escribe instance.json y profile.json (preferencias privadas) en RUA_CONFIG_DIR, fuera del árbol del código.
 Las fuentes (sources.json) y los locales (venues.json) son de cada lugar: ver README, «Cambiar de lugar o de público»."""
 import argparse, json, shutil
 import core
@@ -87,8 +87,10 @@ def main(argv=None):
 
     prof_path = core.config_path("profile.json")
     if args.anchors is not None or args.follow is not None or args.no_reach:
-        base = json.loads((prof_path if prof_path.exists() else core.ROOT / "profile.json").read_text(encoding="utf-8")) if not args.profile else \
-            {k: v for k, v in available[args.profile].items() if k != "description"}
+        base = json.loads(prof_path.read_text(encoding="utf-8")) if prof_path.exists() else \
+            {k: v for k, v in available["neutral"].items() if k != "description"}
+        if args.profile:
+            base = {k: v for k, v in available[args.profile].items() if k != "description"}
         if args.anchors is not None:
             anchors = []
             for part in filter(None, (x.strip() for x in args.anchors.split(","))):
