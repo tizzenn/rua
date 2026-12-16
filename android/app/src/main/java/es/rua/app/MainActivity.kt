@@ -225,7 +225,7 @@ private fun RuaHome() {
         Activities.ordered(activities.filter { a ->
             (filterCity == "Todas" || a.municipality.equals(filterCity, true)) &&
             (filterCategory == "Todas" || a.categories.any { it.equals(filterCategory, true) }) &&
-            (anchor == null || Geo.distanceKm(a.latitude, a.longitude, anchor!!.latitude, anchor!!.longitude)?.let { it <= radiusKm } != false) &&
+            (anchor == null || Geo.withinRadius(a.latitude, a.longitude, anchor!!.latitude, anchor!!.longitude, radiusKm.toDouble())) &&
             (!onlyInterests || interests.matches(a)) &&
             listOf(a.title, a.description, a.municipality, a.venue, a.entities.joinToString(" "), a.categories.joinToString(" "))
                 .joinToString(" ").contains(search, ignoreCase = true)
