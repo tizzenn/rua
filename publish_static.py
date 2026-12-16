@@ -163,24 +163,14 @@ def build(out_dir="site"):
     (out / "api").mkdir(parents=True, exist_ok=True)
     base_url = core.BASE_URL.rstrip("/")
     acts = core.get_activities(unlimited=True)      # sin tope: nada se recorta en silencio
-    profile = core.get_profile()
-    reach_public = None
-    if profile["reach"]:
-        reach = geo.Reach.from_profile(profile)
-        acts = relevance.enrich(acts, profile)
-        for a in acts:   # compatibilidad: los clientes que solo leen «highlight» ven lo que de verdad te interesa y te queda a mano
-            a["highlight"] = a["tier"] in ("followed", "affine") and bool(a["in_reach"])
-        if not profile["show_others"]:
-            acts = [a for a in acts if a["tier"] is not None]
-        reach_public = {"anchors": [{"name": x["name"], "km": x["km"], "modes": x["modes"]} for x in reach.anchors],
-                        "tiers": profile["reach"]["tiers"], "modes": profile["reach"]["modes"], "mode": reach.mode,
-                        "season_factor": reach.season_factor, "factor_now": round(reach.factor, 2)}
-    # The static client gets no private preferences, followed artists or home anchors.
-    # Activity filtering/relevance has already been applied server-side where configured.
+    # La publicación estática es una agenda general: el perfil privado solo se usa
+    # para avisos del servidor, nunca para filtrar ni anotar los datos públicos.
     pub_profile = {"name": "", "highlight": [], "notify": [], "show_others": True,
                    "example": False, "reach": None, "follow": [], "notify_tiers": []}
-    # fingerprint y created_at solo se usan para el RSS; no se publican en el JSON
-    public_acts = [{k: v for k, v in a.items() if k not in ("fingerprint", "created_at", "updated_at", "highlight")} for a in acts]
+    # No publicar preferencias inferibles (highlight/tier/why/dist), huellas ni marcas internas.
+    private_fields = {"fingerprint", "created_at", "updated_at", "highlight", "tier",
+                      "why", "dist", "in_reach", "distance_km", "anchor", "lat", "lon"}
+    public_acts = [{k: v for k, v in a.items() if k not in private_fields} for a in acts]
     for a in public_acts:      # el móvil descarga este fichero entero: la descripción completa está en la fuente
         text = a.get("description") or ""
         if len(text) > DESC_MAX:
@@ -201,7 +191,7 @@ def build(out_dir="site"):
         text = json.dumps(data, ensure_ascii=False)
         (out / f"{name}.json").write_text(text, encoding="utf-8")
         (out / "api" / name).write_text(text, encoding="utf-8")      # misma ruta que la API (/api/activities…) para clientes existentes
-    (out / "feed.xml").write_text(rss(acts, base_url, profile), encoding="utf-8")
+    (out / "feed.xml").write_text(rss(acts, base_url), encoding="utf-8")
     (out / "index.html").write_text(INDEX, encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
     return {"activities": len(public_acts), "highlighted": sum(1 for a in acts if a["highlight"])}
