@@ -2,8 +2,9 @@
 
 Fecha de referencia: 2026-12-16.
 Repositorio: https://github.com/tizzenn/rua
-Rama de trabajo: `android/geo-experience`
-Base: `main` en el commit `3b4ed3ac0f7875ecb2684df9dbd664b42011ca0b`.
+Rama de trabajo: `privacy/local-profile-and-backup`
+PR: https://github.com/tizzenn/rua/pull/10
+Base: `main` en el commit `671c29d9b3fcbd6e644df7a0a463fce624625ed3`.
 
 ## Objetivo acordado con el usuario
 
@@ -30,9 +31,9 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
   - pantalla «Qué busca Rúa» con explicación del comportamiento real del cliente;
   - muestra la distancia aproximada en las fichas cuando existen coordenadas.
 - `Notifications.kt`: el trabajador periódico aplica el centro y el radio guardados, además de los intereses. Mantiene una huella de estado por actividad y avisa tanto de actividades nuevas como de cambios de estado (incluidas cancelaciones); no avisa por primera vez de eventos que ya llegan cancelados. La primera sincronización establece una línea base silenciosa y la migración desde la antigua lista de IDs también crea una línea base sin avisos retroactivos. Si Android no concede permiso de notificaciones, no consume ni marca como conocidas las novedades; podrán avisarse cuando se conceda el permiso. Al importar ajustes, las notificaciones quedan desactivadas si falta el permiso del sistema.
-- `SettingsBackup.kt`: copia de ajustes versionada (`es.rua.settings`, v1), exportación/importación JSON con validación completa antes de guardar. Incluye URL de agenda, filtros, intereses, radio, centro y coordenadas; excluye historial/IDs de avisos y permisos del sistema.
-- `MainActivity.kt`: acciones EXPORTAR/IMPORTAR en Ajustes mediante Storage Access Framework (el usuario elige dónde leer/guardar); al importar se actualiza la interfaz y, si cambia la agenda, se reinicia la línea base de avisos.
-- `SettingsBackupTest.kt`: pruebas de formato, versión, radio, URL HTTPS estricta (incluidos host, credenciales, query, fragmento y puerto), coordenadas e intereses vacíos.
+- `SettingsBackup.kt`: copia de ajustes versionada (`es.rua.settings`, v2), exportación/importación JSON con validación completa antes de guardar. Incluye URL, filtros, categorías, municipios, artistas favoritos, radio, centro y coordenadas; excluye historial/IDs de avisos y permisos. Acepta backups v1 y asigna lista de artistas vacía.
+- `MainActivity.kt`: acciones EXPORTAR/IMPORTAR en Ajustes mediante Storage Access Framework; al importar se actualiza la interfaz y, si cambia la agenda, se reinicia la línea base de avisos. El diálogo de intereses permite escribir artistas/grupos separados por comas o líneas.
+- `SettingsBackupTest.kt`: pruebas de formato, compatibilidad v1/v2, lista de artistas, radio, URL HTTPS estricta, coordenadas e intereses vacíos.
 - `AndroidManifest.xml`: permisos de ubicación aproximada y precisa. Se solicitan solo al pulsar «Mi ubicación».
 - `ic_rua.xml`: pin rojo sobre fondo negro.
 - `RuaApiTest.kt` y `GeoTest.kt`: cobertura de parseo de coordenadas y cálculo de distancias.
@@ -64,7 +65,7 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 
 - La app Android no recolecta ni rastrea webs por su cuenta: consume la agenda Rúa configurada.
 - La agenda determina qué fuentes recoge. Android filtra el conjunto publicado.
-- No hay una lista fija/oculta de artistas que siempre aparezcan en Android. El cliente actual trabaja con las categorías que expone la API; el seguimiento nominal y los niveles avanzados «Sigues / Para ti / Por descubrir» son lógica del motor web y no deben anunciarse como implementados en Android.
+- No hay una lista fija/oculta de artistas. Los favoritos introducidos en Android se guardan localmente, se comparan con `entities[].name` y afectan a ordenación, filtro de intereses y avisos. No se envían a la agenda. Los niveles avanzados «Sigues / Para ti / Por descubrir» siguen perteneciendo al motor servidor.
 - El centro y el radio son preferencias locales del dispositivo.
 - Distancia en línea recta, no por carretera.
 - Las actividades sin coordenadas se mantienen visibles y se rotulan «Distancia no disponible»; no inventar una distancia ni descartarlas silenciosamente.
@@ -72,6 +73,9 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 - La ubicación no se solicita al instalar ni al arrancar: solo cuando la persona pulsa el botón.
 
 ## Validación pendiente (no declarar terminado aún)
+
+- Última modificación: intereses de artistas favoritos y backup JSON v2. CI correspondiente en ejecución; comprobar el resultado del commit actual antes de integrar.
+- No se ha realizado una prueba física en Android de import/export v2, persistencia tras actualizar ni notificaciones filtradas por artista.
 
 1. La CI del commit `beeb619` terminó correctamente (tests Kotlin, APK debug y APK release sin firmar). Los cambios posteriores deben volver a pasar CI; comprobar el último commit antes de cerrar:
    - `gradle -p android testDebugUnitTest`
