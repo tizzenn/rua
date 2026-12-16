@@ -10,8 +10,6 @@ ROOT = Path(__file__).resolve().parent
 DB = Path(os.environ.get("RUA_DB", ROOT / "rua.sqlite3"))
 CONFIG_DIR = Path(os.environ.get("RUA_CONFIG_DIR", ROOT / "instance-config"))
 BASE_URL = os.environ.get("RUA_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
-CITIES = {"Ourense", "Vigo", "Santiago de Compostela"}
-STYLES = {"Rap", "Trap", "Drill", "Underground", "Rap gallego"}
 TYPES = {"Concierto", "Sesión / fiesta", "Festival"}
 STATUSES = {"confirmed", "announced", "unverified"}
 FIELDS = ("artist", "city", "venue", "date", "style", "type", "status", "source",
@@ -79,8 +77,7 @@ _PROFILE_CACHE = {}
 
 
 def get_profile():
-    """Perfil de intereses de la instancia (profile.json). Sin fichero: agenda neutra, sin destacados ni avisos.
-    El perfil incluido (rap en Galicia) es solo un ejemplo: se sustituye o se borra sin tocar el código."""
+    """Carga el perfil privado de la instancia. Sin fichero, se aplican valores neutrales."""
     import json
     neutral_path = ROOT / "presets" / "neutral.json"
     neutral = json.loads(neutral_path.read_text(encoding="utf-8")) if neutral_path.exists() else {}
