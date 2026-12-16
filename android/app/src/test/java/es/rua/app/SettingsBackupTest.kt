@@ -1,0 +1,68 @@
+package es.rua.app
+
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+
+class SettingsBackupTest {
+    private fun backup(settings: JSONObject = JSONObject()): String =
+        JSONObject().put("format", "es.rua.settings").put("version", 1)
+            .put("settings", settings).toString()
+
+    private fun validSettings(): JSONObject = JSONObject()
+        .put("server_url", "https://example.org")
+        .put("notifications_enabled", true)
+        .put("filter_city", "Ourense")
+        .put("filter_category", "rap")
+        .put("radius_km", 42.5)
+        .put("anchor_city", "Ourense")
+        .put("anchor_mode", "city")
+        .put("anchor_lat", "42.3358")
+        .put("anchor_lon", "-7.8639")
+        .put("anchor_label", "Ourense")
+        .put("interest_categories", org.json.JSONArray(listOf("rap", "rock")))
+        .put("interest_municipalities", org.json.JSONArray(listOf("Ourense", "Vigo")))
+        .put("only_interests", true)
+
+    @Test fun importsAllPortableSettings() {
+        val result = RuaSettingsBackup.parse(backup(validSettings()))
+        assertEquals("https://example.org", result.serverUrl)
+        assertEquals(42.5f, result.radiusKm)
+        assertEquals(setOf("rap", "rock"), result.categories)
+        assertEquals(setOf("Ourense", "Vigo"), result.municipalities)
+        assertEquals("42.3358", result.anchorLat)
+        assertTrue(result.notifications)
+        assertTrue(result.onlyInterests)
+    }
+
+    @Test fun rejectsUnknownFormatVersion() {
+        val json = JSONObject(backup(validSettings())).put("version", 99).toString()
+        assertThrows(IllegalArgumentException::class.java) { RuaSettingsBackup.parse(json) }
+    }
+
+    @Test fun rejectsInvalidRadiusAndCoordinates() {
+        assertThrows(IllegalArgumentException::class.java) {
+            RuaSettingsBackup.parse(backup(validSettings().put("radius_km", 999)))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            RuaSettingsBackup.parse(backup(validSettings().put("anchor_lat", "120")))
+        }
+    }
+
+    @Test fun rejectsPartialCoordinatesAndNonHttpsUrl() {
+        assertThrows(IllegalArgumentException::class.java) {
+            RuaSettingsBackup.parse(backup(validSettings().put("anchor_lon", JSONObject.NULL)))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            RuaSettingsBackup.parse(backup(validSettings().put("server_url", "http://example.org")))
+        }
+    }
+
+    @Test fun disablesOnlyInterestsWhenNoInterestIsSelected() {
+        val result = RuaSettingsBackup.parse(backup(validSettings()
+            .put("interest_categories", org.json.JSONArray())
+            .put("interest_municipalities", org.json.JSONArray())
+            .put("only_interests", true)))
+        assertFalse(result.onlyInterests)
+    }
+}
