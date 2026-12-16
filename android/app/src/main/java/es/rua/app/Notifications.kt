@@ -47,7 +47,10 @@ object RuaNotifications {
 class RuaSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val prefs = applicationContext.getSharedPreferences("rua", Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("notifications_enabled", false)) return Result.success()
+        if (!prefs.getBoolean("notifications_enabled", false) || !RuaNotifications.hasPermission(applicationContext)) {
+            // No consumimos novedades mientras Android no permite mostrarlas: podrán notificarse si se concede después.
+            return Result.success()
+        }
         val base = prefs.getString("server_url", "")?.takeIf { it.isNotBlank() } ?: return Result.failure()
         return try {
             val activities = RuaApi.activities(base)
