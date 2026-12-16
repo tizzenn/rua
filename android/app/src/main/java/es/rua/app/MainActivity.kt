@@ -498,7 +498,7 @@ private fun AboutSearchDialog(onDismiss: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Text("1. Fuentes: webs, calendarios y plataformas configuradas por quien mantiene la agenda. Si una fuente no publica un evento, Android no puede encontrarlo por su cuenta.", color = Muted, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
-            Text("2. Temas: puedes elegir categorías disponibles. La app compara los identificadores de categoría que llegan con cada actividad; no busca artistas por nombre de forma independiente.", color = Muted, fontSize = 12.sp)
+            Text("2. Temas y artistas: puedes elegir categorías o escribir artistas y grupos favoritos. La app compara esos nombres con las entidades publicadas por la agenda; no realiza búsquedas externas.", color = Muted, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
             Text("3. Lugar: el radio se calcula en línea recta desde tu ubicación o desde la ciudad elegida, usando las coordenadas que publique la actividad. Los eventos sin coordenadas se mantienen visibles porque no se puede medir su distancia.", color = Muted, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
