@@ -24,11 +24,12 @@ data class ImportedRuaSettings(
     val anchorLabel: String,
     val categories: Set<String>,
     val municipalities: Set<String>,
+    val followedArtists: Set<String>,
     val onlyInterests: Boolean
 )
 
 object RuaSettingsBackup {
-    private const val VERSION = 1
+    private const val VERSION = 2
 
     fun export(prefs: SharedPreferences): String {
         val json = JSONObject()
@@ -48,6 +49,7 @@ object RuaSettingsBackup {
                 .put("anchor_label", prefs.getString("anchor_label", "") ?: "")
                 .put("interest_categories", JSONArray(prefs.getStringSet("interest_categories", emptySet()).orEmpty().sorted()))
                 .put("interest_municipalities", JSONArray(prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().sorted()))
+                .put("followed_artists", JSONArray(prefs.getStringSet("interest_artists", emptySet()).orEmpty().sorted()))
                 .put("only_interests", prefs.getBoolean("only_interests", false)))
         return json.toString(2)
     }
@@ -57,7 +59,8 @@ object RuaSettingsBackup {
         require(source.length <= 1_000_000) { "El archivo de ajustes es demasiado grande." }
         val root = JSONObject(source)
         require(root.optString("format") == "es.rua.settings") { "Este archivo no es una copia de ajustes de Rúa." }
-        require(root.optInt("version", -1) == VERSION) { "Versión de copia no compatible." }
+        val version = root.optInt("version", -1)
+        require(version in 1..VERSION) { "Versión de copia no compatible." }
         val s = root.getJSONObject("settings")
         val rawUrl = s.optString("server_url", "").trim()
         val url = if (rawUrl.isEmpty()) "" else runCatching {
@@ -79,8 +82,11 @@ object RuaSettingsBackup {
         }
         val categories = s.getJSONArray("interest_categories").toStringSet()
         val municipalities = s.getJSONArray("interest_municipalities").toStringSet()
-        require(categories.size <= 500 && municipalities.size <= 500) { "La copia contiene demasiados intereses." }
-        require(categories.all { it.isNotBlank() && it.length <= 200 } && municipalities.all { it.isNotBlank() && it.length <= 200 }) {
+        val artists = (s.optJSONArray("followed_artists") ?: JSONArray()).toStringSet()
+        require(categories.size <= 500 && municipalities.size <= 500 && artists.size <= 500) { "La copia contiene demasiados intereses." }
+        require(categories.all { it.isNotBlank() && it.length <= 200 } &&
+            municipalities.all { it.isNotBlank() && it.length <= 200 } &&
+            artists.all { it.isNotBlank() && it.length <= 200 }) {
             "Hay intereses no válidos en la copia."
         }
         return ImportedRuaSettings(
@@ -96,6 +102,7 @@ object RuaSettingsBackup {
             anchorLabel = s.optString("anchor_label", ""),
             categories = categories,
             municipalities = municipalities,
+            followedArtists = artists,
             onlyInterests = s.optBoolean("only_interests", false) && (categories.isNotEmpty() || municipalities.isNotEmpty())
         )
     }
@@ -112,6 +119,7 @@ object RuaSettingsBackup {
             .putString("anchor_label", value.anchorLabel)
             .putStringSet("interest_categories", value.categories)
             .putStringSet("interest_municipalities", value.municipalities)
+            .putStringSet("interest_artists", value.followedArtists)
             .putBoolean("only_interests", value.onlyInterests)
             .putBoolean("interests_initialized", true)
             .apply {
