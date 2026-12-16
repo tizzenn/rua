@@ -47,12 +47,17 @@ jobs:
       - name: Pruebas unitarias Kotlin
         run: gradle -p android testDebugUnitTest
 
-      - name: Compilar APK
+      - name: Compilar APK de depuración
         run: gradle -p android assembleDebug
 
-      - name: Publicar APK
+      - name: Compilar APK de publicación (sin firmar)
+        run: gradle -p android assembleRelease
+
+      - name: Publicar APKs de CI
         uses: actions/upload-artifact@v4
         with:
-          name: rua-android-debug
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: rua-android-apks
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
