@@ -336,6 +336,10 @@ private fun ActivityCard(activity: RuaActivity, starred: Boolean = false, agenda
                 val km = Geo.distanceKm(activity.latitude, activity.longitude, anchor.latitude, anchor.longitude)
                 Text(km?.let { "${it.toInt()} km desde ${anchor.label}" } ?: "Distancia no disponible", color = Muted, fontSize = 10.sp)
             }
+            if (anchor != null) {
+                val km = Geo.distanceKm(activity.latitude, activity.longitude, anchor.latitude, anchor.longitude)
+                Text(km?.let { "${it.toInt()} km desde ${anchor.label}" } ?: "Distancia no disponible", color = Muted, fontSize = 10.sp)
+            }
             if (activity.categories.isNotEmpty()) {
                 Spacer(Modifier.height(9.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { activity.categories.take(3).forEach { AssistChip(onClick = {}, label = { Text(it, fontSize = 10.sp) }, enabled = false) } }
@@ -375,7 +379,9 @@ private fun shareActivity(context: Context, a: RuaActivity, agendaUrl: String) {
 
 private fun addToCalendar(context: Context, a: RuaActivity) {
     fun millis(value: String): Long? = runCatching { java.time.OffsetDateTime.parse(value).toInstant().toEpochMilli() }.getOrElse {
-        runCatching { LocalDate.parse(value.take(10)).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrNull()
+        runCatching { java.time.LocalDateTime.parse(value).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrElse {
+            runCatching { LocalDate.parse(value.take(10)).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrNull()
+        }
     }
     val start = millis(a.startsAt) ?: return
     val end = millis(a.endsAt) ?: (start + 2 * 60 * 60 * 1000L)
