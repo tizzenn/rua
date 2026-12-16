@@ -22,6 +22,12 @@ class GeoTest {
         assertNull(Geo.distanceKm(42.0, 200.0, 42.0, -8.0))
     }
 
+    @Test fun unknownEventDistanceDoesNotHideTheActivity() {
+        assertTrue(Geo.withinRadius(null, null, 42.0, -8.0, 25.0))
+        assertTrue(Geo.withinRadius(42.0, -8.0, 42.0, -8.0, 25.0))
+        assertFalse(Geo.withinRadius(40.0, -8.0, 42.0, -8.0, 25.0))
+    }
+
     @Test fun coarseLocationNeverSelectsGpsProvider() {
         val available = listOf(android.location.LocationManager.GPS_PROVIDER, android.location.LocationManager.NETWORK_PROVIDER)
         assertEquals(listOf(android.location.LocationManager.NETWORK_PROVIDER), allowedLocationProviders(false, available))
