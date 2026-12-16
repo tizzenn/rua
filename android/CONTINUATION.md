@@ -48,6 +48,15 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 - Desinstalar la app borra sus preferencias locales. Para reinstalar o cambiar de móvil, exportar antes e importar después.
 - La importación valida el JSON completo antes de modificar preferencias. Los IDs ya notificados y el baseline no se importan para no trasladar estado de notificaciones entre instalaciones; al cambiar de agenda se establece un baseline nuevo.
 
+## Preparación F-Droid (trabajo iniciado; aún no publicar)
+- Política de privacidad: `android/PRIVACY.md`.
+- Checklist de preparación: `android/fdroid/README.md`.
+- Plantilla de metadatos para fdroiddata: `android/fdroid/metadata.yml.example`. No es una ficha lista para enviar: falta sustituir el commit por un SHA de lanzamiento estable y crear el bloque Builds.
+- CI Android ahora compila también `assembleRelease` (APK sin firmar) además de ejecutar pruebas y compilar debug. F-Droid deberá compilar desde el código fuente y firmar su APK.
+- Identidad actual: `es.rua.app`, AGPL-3.0-only, AGP 8.7.3, Gradle 8.9, Kotlin 2.0.21, JDK 17, SDK 35. No hay wrapper Gradle en el repo; el CI y la receta F-Droid usan Gradle instalado.
+- Antes de enviar: CI verde en el PR, revisión de dependencias/licencias, prueba de instalación/actualización en dispositivos, decisión explícita de estrategia de firma, tag inmutable y MR en fdroiddata.
+- No fijar todavía versionName/versionCode como versión de F-Droid: 0.3.0 sigue en desarrollo.
+
 ## Decisiones de producto que no se deben cambiar sin hablarlo con el usuario
 
 - La app Android no recolecta ni rastrea webs por su cuenta: consume la agenda Rúa configurada.
