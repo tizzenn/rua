@@ -29,12 +29,24 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
   - pantalla «Qué busca Rúa» con explicación del comportamiento real del cliente;
   - muestra la distancia aproximada en las fichas cuando existen coordenadas.
 - `Notifications.kt`: el trabajador periódico aplica el centro y el radio guardados, además de los intereses.
+- `SettingsBackup.kt`: copia de ajustes versionada (`es.rua.settings`, v1), exportación/importación JSON con validación completa antes de guardar. Incluye URL de agenda, filtros, intereses, radio, centro y coordenadas; excluye historial/IDs de avisos y permisos del sistema.
+- `MainActivity.kt`: acciones EXPORTAR/IMPORTAR en Ajustes mediante Storage Access Framework (el usuario elige dónde leer/guardar); al importar se actualiza la interfaz y, si cambia la agenda, se reinicia la línea base de avisos.
+- `SettingsBackupTest.kt`: pruebas de formato, versión, radio, URL, coordenadas e intereses vacíos.
 - `AndroidManifest.xml`: permisos de ubicación aproximada y precisa. Se solicitan solo al pulsar «Mi ubicación».
 - `ic_rua.xml`: pin rojo sobre fondo negro.
 - `RuaApiTest.kt` y `GeoTest.kt`: cobertura de parseo de coordenadas y cálculo de distancias.
 - `android/app/build.gradle.kts`: versión 0.3.0 / versionCode 3.
 - `android/README.md` y README raíz actualizados.
 - `.github/workflows/android.yml`: tests Kotlin en PR y fallo bloqueante si no pasan.
+
+## Privacidad y persistencia de ajustes
+
+- Las preferencias viven en `SharedPreferences` privadas (`MODE_PRIVATE`) dentro del almacenamiento interno de la app; una actualización normal de la APK conserva esos datos.
+- No se envían preferencias personales al servidor ni se escriben en los JSON públicos de la agenda. No subir `profile.json` personal ni copias exportadas al repositorio.
+- `AndroidManifest.xml` mantiene `allowBackup=false`: el sistema no copia automáticamente datos privados a la copia de Android. Para migrar/restaurar se usa la copia JSON manual de Ajustes.
+- El archivo exportado sí contiene la URL de agenda y, si hay centro guardado, sus coordenadas. Tratarlo como información privada y guardarlo en un destino controlado por la persona.
+- Desinstalar la app borra sus preferencias locales. Para reinstalar o cambiar de móvil, exportar antes e importar después.
+- La importación valida el JSON completo antes de modificar preferencias. Los IDs ya notificados y el baseline no se importan para no trasladar estado de notificaciones entre instalaciones; al cambiar de agenda se establece un baseline nuevo.
 
 ## Decisiones de producto que no se deben cambiar sin hablarlo con el usuario
 
