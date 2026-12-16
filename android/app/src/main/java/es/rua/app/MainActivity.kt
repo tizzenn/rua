@@ -178,7 +178,7 @@ private fun RuaHome() {
         else Geo.currentLocation(context, ::acceptCurrentLocation)
     }
 
-    LaunchedEffect(activities, anchorCity) { if (anchor == null && anchorCity.isNotBlank()) chooseCity(anchorCity) }
+    LaunchedEffect(anchorCity) { if (anchor == null && anchorCity.isNotBlank()) chooseCity(anchorCity) }
 
     fun saveInterests(value: Interests) {
         interests = value
