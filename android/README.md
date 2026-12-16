@@ -39,7 +39,16 @@ Desde este directorio:
 gradle assembleDebug
 ```
 
-APK de depuración: `app/build/outputs/apk/debug/app-debug.apk`.\n\nPara comprobar también el artefacto de publicación (sin firmar, listo para que el canal de distribución lo firme):\n\n```bash\ngradle testDebugUnitTest\ngradle assembleRelease\n```\n\nLa compilación `release` se valida también en GitHub Actions. F-Droid debe compilar desde el código fuente y firmar su propia distribución; no se debe subir el APK de CI como binario de origen.
+APK de depuración: `app/build/outputs/apk/debug/app-debug.apk`.
+
+Para comprobar también el artefacto de publicación (sin firmar, listo para que el canal de distribución lo firme):
+
+```bash
+gradle testDebugUnitTest
+gradle assembleRelease
+```
+
+La compilación `release` se valida también en GitHub Actions. F-Droid debe compilar desde el código fuente y firmar su propia distribución; no se debe subir el APK de CI como binario de origen.
 
 Para instalar en un dispositivo conectado:
 
@@ -49,7 +58,13 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 En el primer arranque, abre Ajustes y configura la URL HTTPS pública de tu instancia Rúa.
 
-## Distribución y privacidad\n\n- Política de privacidad: [PRIVACY.md](PRIVACY.md).\n- Preparación F-Droid, lista de comprobación y plantilla de metadatos: [fdroid/README.md](fdroid/README.md) y [fdroid/metadata.yml.example](fdroid/metadata.yml.example).\n- La inclusión en F-Droid queda pendiente de una versión estable, tag inmutable, compilación independiente, revisión de licencias/dependencias y pruebas en dispositivos reales.\n\n## Cambios de 0.3.0 (en desarrollo)
+## Distribución y privacidad
+
+- Política de privacidad: [PRIVACY.md](PRIVACY.md).
+- Preparación F-Droid, lista de comprobación y plantilla de metadatos: [fdroid/README.md](fdroid/README.md) y [fdroid/metadata.yml.example](fdroid/metadata.yml.example).
+- La inclusión en F-Droid queda pendiente de una versión estable, tag inmutable, compilación independiente, revisión de licencias/dependencias y pruebas en dispositivos reales.
+
+## Cambios de 0.3.0 (en desarrollo)
 - Radio geográfico en torno a ubicación actual o ciudad elegida; usa latitud/longitud del evento cuando la API las ofrece.
 - Compartir evento/agenda, acceso a calendario y filtros reorganizados en Ajustes.
 - Permisos de ubicación solicitados solo al pulsar «Mi ubicación»; elegir ciudad no requiere permiso.
