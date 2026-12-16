@@ -5,8 +5,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SettingsBackupTest {
-    private fun backup(settings: JSONObject = JSONObject()): String =
-        JSONObject().put("format", "es.rua.settings").put("version", 1)
+    private fun backup(settings: JSONObject = JSONObject(), version: Int = 2): String =
+        JSONObject().put("format", "es.rua.settings").put("version", version)
             .put("settings", settings).toString()
 
     private fun validSettings(): JSONObject = JSONObject()
@@ -22,6 +22,7 @@ class SettingsBackupTest {
         .put("anchor_label", "Ourense")
         .put("interest_categories", org.json.JSONArray(listOf("rap", "rock")))
         .put("interest_municipalities", org.json.JSONArray(listOf("Ourense", "Vigo")))
+        .put("followed_artists", org.json.JSONArray(listOf("Hard GZ", "Los Niños del Caminito")))
         .put("only_interests", true)
 
     @Test fun importsAllPortableSettings() {
@@ -30,9 +31,23 @@ class SettingsBackupTest {
         assertEquals(42.5f, result.radiusKm)
         assertEquals(setOf("rap", "rock"), result.categories)
         assertEquals(setOf("Ourense", "Vigo"), result.municipalities)
+        assertEquals(setOf("Hard GZ", "Los Niños del Caminito"), result.followedArtists)
         assertEquals("42.3358", result.anchorLat)
         assertTrue(result.notifications)
         assertTrue(result.onlyInterests)
+    }
+
+    @Test fun importsVersionOneBackupWithoutArtistList() {
+        val oldSettings = validSettings().remove("followed_artists")
+        val result = RuaSettingsBackup.parse(backup(oldSettings, version = 1))
+        assertTrue(result.followedArtists.isEmpty())
+        assertEquals(setOf("rap", "rock"), result.categories)
+    }
+
+    @Test fun rejectsTooManyOrBlankFollowedArtists() {
+        assertThrows(IllegalArgumentException::class.java) {
+            RuaSettingsBackup.parse(backup(validSettings().put("followed_artists", org.json.JSONArray(listOf(" ")))))
+        }
     }
 
     @Test fun rejectsUnknownFormatVersion() {
