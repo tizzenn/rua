@@ -5,7 +5,7 @@
   python configure.py --name "Agenda de Lugo" --municipalities "Lugo,Ribadeo" --provinces "Lugo" --profile running
   python configure.py --everywhere --profile neutral           # sin límite geográfico, sin intereses fijos
   python configure.py --profile rap                            # vuelve al perfil de ejemplo
-  python configure.py --anchors "Ourense:25,Vigo:25,Lugo:25" --follow "Hard GZ,LNDC"   # alcance personal por distancia
+  python configure.py --anchors "Ciudad A:25,Ciudad B:25" --follow "Artista A,Artista B"   # alcance personal por distancia
   python configure.py --no-reach                               # vuelve a la lista de municipios
 
 Escribe instance.json y profile.json (preferencias privadas) en RUA_CONFIG_DIR, fuera del árbol del código.
