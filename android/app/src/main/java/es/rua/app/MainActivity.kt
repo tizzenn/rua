@@ -76,15 +76,13 @@ private fun RuaHome() {
     var error by remember { mutableStateOf<String?>(null) }
     var lastUpdated by remember { mutableStateOf<String?>(null) }
     var search by remember { mutableStateOf("") }
-    var city by remember { mutableStateOf("Todas") }
-    var category by remember { mutableStateOf("Todas") }
     var filterCity by remember { mutableStateOf(prefs.getString("filter_city", "Todas") ?: "Todas") }
     var filterCategory by remember { mutableStateOf(prefs.getString("filter_category", "Todas") ?: "Todas") }
     var radiusKm by remember { mutableFloatStateOf(prefs.getFloat("radius_km", 25f)) }
     var anchorCity by remember { mutableStateOf(prefs.getString("anchor_city", "") ?: "") }
     var cityQuery by remember { mutableStateOf(prefs.getString("anchor_city", "") ?: "") }
     var anchor by remember { mutableStateOf(prefs.getString("anchor_lat", null)?.toDoubleOrNull()?.let { lat -> prefs.getString("anchor_lon", null)?.toDoubleOrNull()?.let { lon -> GeoAnchor(prefs.getString("anchor_label", "Centro") ?: "Centro", lat, lon) } }) }
-    var anchorLabel by remember { mutableStateOf("") }
+    var anchorLabel by remember { mutableStateOf(prefs.getString("anchor_label", "") ?: "") }
     var locationStatus by remember { mutableStateOf("Elige una ciudad o usa tu ubicación") }
     var aboutOpen by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(serverUrl.isBlank()) }
@@ -174,7 +172,7 @@ private fun RuaHome() {
     val categories = remember(activities) { activities.flatMap { it.categories }.distinct().sorted() }
     val cities = remember(activities) { Activities.municipalities(activities) }
     val categoryChoices = remember(activities, categoryNames, interests) { Activities.categoryChoices(activities, categoryNames, interests.categories) }
-    LaunchedEffect(cities) { if (city != "Todas" && city !in cities) city = "Todas" }
+    LaunchedEffect(cities) { if (filterCity != "Todas" && filterCity !in cities) { filterCity = "Todas"; prefs.edit().putString("filter_city", "Todas").apply() } }
     val visible = remember(activities, search, filterCity, filterCategory, interests, onlyInterests, anchor, radiusKm) {
         Activities.ordered(activities.filter { a ->
             (filterCity == "Todas" || a.municipality.equals(filterCity, true)) &&
@@ -438,7 +436,6 @@ private fun SettingsDialog(current: String, notifications: Boolean, selectedCity
 }
 
 
-@Composable
 @Composable
 private fun AboutSearchDialog(onDismiss: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, title = { Text("Qué busca Rúa") },
