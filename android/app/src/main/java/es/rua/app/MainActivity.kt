@@ -130,7 +130,6 @@ private fun RuaHome() {
                 if (sourceChanged) {
                     prefs.edit().putBoolean("interests_initialized", true).putBoolean("baseline_initialized", false)
                         .remove("known_activity_ids").apply()
-                    profile = null
                     activities = emptyList()
                     lastUpdated = null
                 }
