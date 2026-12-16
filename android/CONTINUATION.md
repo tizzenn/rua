@@ -19,7 +19,7 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 
 ## Cambios realizados en esta rama
 
-- `Geo.kt`: distancia de gran círculo (Haversine), geocodificación de municipio y lectura de ubicación del dispositivo. Solo acepta ubicaciones cacheadas de hasta 15 minutos; si no hay una reciente, solicita una nueva y devuelve error tras 15 segundos, limpiando el listener.
+- `Geo.kt`: distancia de gran círculo (Haversine), geocodificación de municipio y lectura de ubicación del dispositivo. Solo acepta ubicaciones cacheadas de hasta 15 minutos; si no hay una reciente, solicita una nueva y devuelve error tras 15 segundos, limpiando el listener. Con permiso aproximado solo usa el proveedor de red; GPS queda reservado al permiso preciso.
 - `RuaApi.kt`: parseo opcional de `latitude` y `longitude` en cada actividad.
 - `MainActivity.kt`:
   - bloque «Hasta dónde voy», centro por ubicación o ciudad escrita/seleccionada y radio 1–250 km;
@@ -76,7 +76,7 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 2. Corregir todos los errores de Kotlin/Compose que aparezcan; no hacer los tests «informativos» ni ocultar fallos.
 3. Verificar que la API estática y la API Python publican realmente `latitude`/`longitude` en el JSON de actividades.
 4. Prueba en un Android físico:
-   - permiso de ubicación aproximada y precisa;
+   - permiso de ubicación aproximada y precisa (la aproximada no debe intentar usar GPS);
    - ubicación sin proveedor activo y sin última ubicación conocida;
    - geocodificación de un nombre ambiguo y de una ciudad que no aparece en los eventos;
    - radio y distancias en fichas;
@@ -86,7 +86,7 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
    - apertura del calendario con fecha/hora y fin estimado de dos horas si no existe `ends_at`.
 5. Revisar la interfaz en pantalla pequeña: la fila de acciones de cada tarjeta puede necesitar pasar a dos líneas.
 6. Geocoder: ahora usa el primer resultado del proveedor del dispositivo y el locale del teléfono. Si se detectan ambigüedades, mejorar la desambiguación sin fijar Galicia/España en el código de una app que debe servir a otras instancias.
-7. Revisar si la localización guardada debe caducar tras cierto tiempo. No borrar el centro guardado sin una decisión explícita.
+7. La posición cacheada del sistema caduca a efectos de lectura a los 15 minutos; el centro elegido se conserva como preferencia hasta que la persona lo cambie. No borrar el centro guardado automáticamente.
 
 ## Comandos locales de validación
 
