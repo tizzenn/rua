@@ -19,7 +19,7 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 
 ## Cambios realizados en esta rama
 
-- `Geo.kt`: distancia de gran círculo (Haversine), geocodificación de municipio y lectura de ubicación del dispositivo.
+- `Geo.kt`: distancia de gran círculo (Haversine), geocodificación de municipio y lectura de ubicación del dispositivo. Solo acepta ubicaciones cacheadas de hasta 15 minutos; si no hay una reciente, solicita una nueva y devuelve error tras 15 segundos, limpiando el listener.
 - `RuaApi.kt`: parseo opcional de `latitude` y `longitude` en cada actividad.
 - `MainActivity.kt`:
   - bloque «Hasta dónde voy», centro por ubicación o ciudad escrita/seleccionada y radio 1–250 km;
