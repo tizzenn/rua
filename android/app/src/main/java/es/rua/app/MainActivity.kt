@@ -95,6 +95,7 @@ private fun RuaHome() {
     var categoryNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val scope = rememberCoroutineScope()
     var backupStatus by remember { mutableStateOf<String?>(null) }
+    var pendingRefresh by remember { mutableIntStateOf(0) }
     val exportSettingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             backupStatus = runCatching {
@@ -135,7 +136,7 @@ private fun RuaHome() {
                     lastUpdated = null
                 }
                 RuaNotifications.schedule(context, imported.notifications)
-                if (newUrl.isNotBlank()) refresh()
+                if (newUrl.isNotBlank()) pendingRefresh++
                 "Ajustes importados correctamente." + if (sourceChanged) " La agenda ha cambiado; se iniciará una nueva sincronización." else ""
             }.getOrElse { "No se pudo importar: ${it.message ?: "archivo no válido"}" }
         }
@@ -216,6 +217,8 @@ private fun RuaHome() {
     LaunchedEffect(serverUrl) { if (serverUrl.isNotBlank()) refresh() }
 
     val categories = remember(activities) { activities.flatMap { it.categories }.distinct().sorted() }
+    LaunchedEffect(pendingRefresh) { if (pendingRefresh > 0) refresh() }
+
     val cities = remember(activities) { Activities.municipalities(activities) }
     val categoryChoices = remember(activities, categoryNames, interests) { Activities.categoryChoices(activities, categoryNames, interests.categories) }
     LaunchedEffect(cities) { if (filterCity != "Todas" && filterCity !in cities) { filterCity = "Todas"; prefs.edit().putString("filter_city", "Todas").apply() } }
