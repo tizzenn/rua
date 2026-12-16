@@ -56,9 +56,9 @@ object Geo {
 
     /**
      * Uses a cached fix only when it is at most 15 minutes old. Otherwise asks
-     * Android for a single fresh fix and completes with null after 15 seconds.
-     * The timeout and location callback share one completion path so the
-     * listener is always removed and the caller is notified at most once.
+     * every permitted provider for a single fresh fix and completes with null
+     * after 15 seconds. The shared completion path removes all listeners and
+     * notifies the caller at most once.
      */
     @Suppress("MissingPermission", "DEPRECATION")
     fun currentLocation(context: Context, onResult: (Location?) -> Unit) {
@@ -81,9 +81,7 @@ object Geo {
             onResult(recent)
             return
         }
-
-        val provider = permittedProviders.firstOrNull()
-        if (provider == null) {
+        if (permittedProviders.isEmpty()) {
             onResult(null)
             return
         }
@@ -106,7 +104,13 @@ object Geo {
         }
 
         handler.postDelayed({ finish(null) }, LOCATION_REQUEST_TIMEOUT_MS)
-        runCatching { manager.requestSingleUpdate(provider, listener!!, Looper.getMainLooper()) }
-            .onFailure { finish(null) }
+        var requested = 0
+        permittedProviders.forEach { provider ->
+            runCatching {
+                manager.requestSingleUpdate(provider, listener!!, Looper.getMainLooper())
+                requested++
+            }
+        }
+        if (requested == 0) finish(null)
     }
 }
