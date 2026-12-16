@@ -38,7 +38,7 @@ class SettingsBackupTest {
     }
 
     @Test fun importsVersionOneBackupWithoutArtistList() {
-        val oldSettings = validSettings().remove("followed_artists")
+        val oldSettings = JSONObject(validSettings().toString()).apply { remove("followed_artists") }
         val result = RuaSettingsBackup.parse(backup(oldSettings, version = 1))
         assertTrue(result.followedArtists.isEmpty())
         assertEquals(setOf("rap", "rock"), result.categories)
