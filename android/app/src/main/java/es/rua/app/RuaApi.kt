@@ -4,6 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URI
 
 /** Cliente HTTP pequeño: sin SDKs propietarios ni dependencias de terceros. */
 object RuaApi {
@@ -83,10 +84,15 @@ object RuaApi {
 
     fun normalizeBaseUrl(value: String): String {
         val clean = value.trim().trimEnd('/')
-        require(clean.startsWith("https://")) {
-            "La app requiere HTTPS para proteger la conexión con tu servidor."
+        val uri = runCatching { URI(clean) }.getOrNull()
+        require(uri != null && uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank()) {
+            "Introduce una dirección HTTPS válida, incluido el nombre del servidor."
         }
-        require(!clean.contains('@')) { "La dirección no puede incluir credenciales." }
+        require(uri.userInfo == null) { "La dirección no puede incluir credenciales." }
+        require(uri.rawQuery == null && uri.rawFragment == null) {
+            "La dirección base no puede incluir parámetros ni fragmentos."
+        }
+        require(uri.port == -1 || uri.port in 1..65535) { "El puerto de la dirección no es válido." }
         return clean
     }
 }
