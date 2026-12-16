@@ -46,6 +46,7 @@ jobs:
           RUA_PROFILE_JSON: ${{ secrets.RUA_PROFILE_JSON }}
         run: |
           set -euo pipefail
+          umask 077
           mkdir -p instance-config
           if [ -n "${RUA_INSTANCE_JSON:-}" ]; then printf '%s' "$RUA_INSTANCE_JSON" > instance-config/instance.json; fi
           if [ -n "${RUA_PROFILE_JSON:-}" ]; then printf '%s' "$RUA_PROFILE_JSON" > instance-config/profile.json; fi
