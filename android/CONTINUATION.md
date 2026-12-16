@@ -20,7 +20,8 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 ## Cambios realizados en esta rama
 
 - `Geo.kt`: distancia de gran círculo (Haversine), geocodificación de municipio y lectura de ubicación del dispositivo. Solo acepta ubicaciones cacheadas de hasta 15 minutos; si no hay una reciente, solicita una nueva durante 15 segundos; prueba todos los proveedores permitidos (GPS y red con permiso preciso, solo red con permiso aproximado) y limpia el listener al completar o agotar el tiempo.
-- `RuaApi.kt`: parseo opcional de `latitude` y `longitude` en cada actividad.
+- `RuaApi.kt`: parseo opcional de `latitude` y `longitude` en cada actividad; limita las respuestas HTTP a 8 MiB y no sigue redirecciones para evitar respuestas sin límite y cambios silenciosos de destino/protocolo.
+- `RuaApiTest.kt`: prueba lectura UTF-8 y rechazo de respuestas que superan el límite.
 - `MainActivity.kt`:
   - bloque «Hasta dónde voy», centro por ubicación o ciudad escrita/seleccionada y radio 1–250 km;
   - filtros de municipio/categoría, intereses y avisos en Ajustes;
@@ -70,7 +71,7 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 
 ## Validación pendiente (no declarar terminado aún)
 
-1. La CI del commit `916e694` terminó correctamente (tests Kotlin, APK debug y APK release sin firmar). Volver a comprobar CI tras cada nuevo commit:
+1. La CI del commit `beeb619` terminó correctamente (tests Kotlin, APK debug y APK release sin firmar). Los cambios posteriores deben volver a pasar CI; comprobar el último commit antes de cerrar:
    - `gradle -p android testDebugUnitTest`
    - `gradle -p android assembleDebug`
 2. Corregir todos los errores de Kotlin/Compose que aparezcan; no hacer los tests «informativos» ni ocultar fallos.
@@ -110,7 +111,7 @@ git status --short
 - No empujar estos cambios a `main` directamente.
 - Mantener la rama `android/geo-experience`.
 - Abrir/usar un PR hacia `main`; el workflow Android ahora se ejecuta en `pull_request`.
-- No fusionar hasta tener CI verde y revisión funcional del APK. Cuando se valide, actualizar esta nota y el README.
+- No fusionar hasta tener CI verde en el último commit y revisión funcional del APK. Cuando se valide, actualizar esta nota y el README.
 - No incluir base de datos, exportaciones personales ni archivos generados en el commit.
 
 ## Nota importante sobre el punto donde quedó Claude
