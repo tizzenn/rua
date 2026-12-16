@@ -14,9 +14,6 @@ object RuaApi {
     private const val MAX_API_RESPONSE_BYTES = 8 * 1024 * 1024
     fun activities(baseUrl: String): List<RuaActivity> = parseActivities(get(baseUrl, "/api/activities"))
 
-    /** Perfil por defecto que propone la agenda (destacados y avisos). null si el servidor no lo ofrece. */
-    fun profile(baseUrl: String): RuaProfile? = try { parseProfile(get(baseUrl, "/api/profile")) } catch (_: Exception) { null }
-
     /** Nombres legibles de las categorías (id -> nombre). Vacío si el servidor no lo ofrece. */
     fun categoryNames(baseUrl: String): Map<String, String> =
         try { parseCategories(get(baseUrl, "/api/categories")) } catch (_: Exception) { emptyMap() }
@@ -68,14 +65,6 @@ object RuaApi {
         }
     }
 
-    fun parseProfile(body: String): RuaProfile {
-        val o = JSONObject(body)
-        return RuaProfile(
-            name = o.text("name"), highlight = o.strings("highlight"), notify = o.strings("notify"),
-            showOthers = o.optBoolean("show_others", true), example = o.optBoolean("example", false)
-        )
-    }
-
     fun parseCategories(body: String): Map<String, String> {
         val array = if (body.trimStart().startsWith("[")) JSONArray(body) else JSONObject(body).optJSONArray("categories") ?: JSONArray()
         val out = LinkedHashMap<String, String>()
@@ -120,12 +109,6 @@ data class RuaActivity(
     val categories: List<String>, val entities: List<String>,
     val categoryIds: List<String> = emptyList(), val highlight: Boolean = false,
     val latitude: Double? = null, val longitude: Double? = null
-)
-
-/** Propuesta de la agenda (perfil de ejemplo o el que defina quien la publica). Cada persona puede cambiarla. */
-data class RuaProfile(
-    val name: String, val highlight: List<String>, val notify: List<String>,
-    val showOthers: Boolean, val example: Boolean
 )
 
 

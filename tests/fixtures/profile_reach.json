@@ -1,5 +1,5 @@
 {
-  "_nota": "CONFIGURACIÓN PERSONAL (no es un ejemplo). reach = hasta dónde voy; follow = artistas que sigo (voy aunque esté lejos y me avisan); affine = mis temas (interests); discover = grupos que no conozco, en salas donde suele haber lo que me gusta. Cambios de época/modo: reach.seasons y reach.modes. Para otro lugar o público: python configure.py --help",
+  "_nota": "CONFIGURACIÓN SINTÉTICA DE PRUEBAS. reach = hasta dónde voy; follow = artistas que sigo (voy aunque esté lejos y me avisan); affine = mis temas (interests); discover = grupos que no conozco, en salas donde suele haber lo que me gusta. Cambios de época/modo: reach.seasons y reach.modes. Para otro lugar o público: python configure.py --help",
   "name": "Mi agenda de rap",
   "example": false,
   "highlight": [
@@ -14,11 +14,11 @@
     "affine"
   ],
   "follow": [
-    "Hard GZ",
+    "Artista Seguido",
     {
-      "name": "Los Niños del Caminito",
+      "name": "Grupo Aliado",
       "aliases": [
-        "LNDC"
+        "GA"
       ]
     }
   ],

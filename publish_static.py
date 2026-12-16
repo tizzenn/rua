@@ -137,9 +137,9 @@ def _rfc822(iso):
     return format_datetime(d)
 
 
-def rss(activities, base_url, profile):
-    """Feed de lo DESTACADO por el perfil (o de todo si no hay perfil), lo más nuevo primero."""
-    items = [a for a in activities if a["highlight"]] if (profile["highlight"] or profile.get("reach")) else list(activities)
+def rss(activities, base_url):
+    """Feed público general, sin aplicar preferencias privadas."""
+    items = list(activities)
     items.sort(key=lambda a: (a.get("created_at") or "", a["id"]), reverse=True)
     out = []
     for a in items[:60]:
@@ -150,7 +150,7 @@ def rss(activities, base_url, profile):
         out.append(f"<item><title>{html.escape(prefix + a['title'])}</title><description>{html.escape(desc)}</description>"
                    f"<link>{html.escape(link)}</link><guid isPermaLink=\"false\">urn:rua:activity:{html.escape(a['fingerprint'])}:{a['status']}</guid>"
                    f"<pubDate>{_rfc822(a.get('created_at'))}</pubDate></item>")
-    title = html.escape(profile["name"] or "Rúa — agenda")
+    title = html.escape("Rúa — agenda")
     return ('<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
             f"<title>{title}</title><link>{html.escape(base_url)}/</link>"
             f'<atom:link href="{html.escape(base_url)}/feed.xml" rel="self" type="application/rss+xml"/>'
@@ -163,22 +163,14 @@ def build(out_dir="site"):
     (out / "api").mkdir(parents=True, exist_ok=True)
     base_url = core.BASE_URL.rstrip("/")
     acts = core.get_activities(unlimited=True)      # sin tope: nada se recorta en silencio
-    profile = core.get_profile()
-    reach_public = None
-    if profile["reach"]:
-        reach = geo.Reach.from_profile(profile)
-        acts = relevance.enrich(acts, profile)
-        for a in acts:   # compatibilidad: los clientes que solo leen «highlight» ven lo que de verdad te interesa y te queda a mano
-            a["highlight"] = a["tier"] in ("followed", "affine") and bool(a["in_reach"])
-        if not profile["show_others"]:
-            acts = [a for a in acts if a["tier"] is not None]
-        reach_public = {"anchors": [{"name": x["name"], "km": x["km"], "modes": x["modes"]} for x in reach.anchors],
-                        "tiers": profile["reach"]["tiers"], "modes": profile["reach"]["modes"], "mode": reach.mode,
-                        "season_factor": reach.season_factor, "factor_now": round(reach.factor, 2)}
-    pub_profile = {k: profile[k] for k in ("name", "highlight", "notify", "show_others", "example")}
-    pub_profile.update(reach=reach_public, follow=[f["name"] for f in profile["follow"]], notify_tiers=profile["notify_tiers"])
-    # fingerprint y created_at solo se usan para el RSS; no se publican en el JSON
-    public_acts = [{k: v for k, v in a.items() if k not in ("fingerprint", "created_at", "updated_at")} for a in acts]
+    # La publicación estática es una agenda general: el perfil privado solo se usa
+    # para avisos del servidor, nunca para filtrar ni anotar los datos públicos.
+    pub_profile = {"name": "", "highlight": [], "notify": [], "show_others": True,
+                   "example": False, "reach": None, "follow": [], "notify_tiers": []}
+    # No publicar preferencias inferibles (highlight/tier/why/dist), huellas ni marcas internas.
+    private_fields = {"fingerprint", "created_at", "updated_at", "highlight", "tier",
+                      "why", "dist", "in_reach", "distance_km", "anchor"}
+    public_acts = [{k: v for k, v in a.items() if k not in private_fields} for a in acts]
     for a in public_acts:      # el móvil descarga este fichero entero: la descripción completa está en la fuente
         text = a.get("description") or ""
         if len(text) > DESC_MAX:
@@ -199,10 +191,10 @@ def build(out_dir="site"):
         text = json.dumps(data, ensure_ascii=False)
         (out / f"{name}.json").write_text(text, encoding="utf-8")
         (out / "api" / name).write_text(text, encoding="utf-8")      # misma ruta que la API (/api/activities…) para clientes existentes
-    (out / "feed.xml").write_text(rss(acts, base_url, profile), encoding="utf-8")
+    (out / "feed.xml").write_text(rss(acts, base_url), encoding="utf-8")
     (out / "index.html").write_text(INDEX, encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
-    return {"activities": len(public_acts), "highlighted": sum(1 for a in acts if a["highlight"])}
+    return {"activities": len(public_acts), "highlighted": 0}
 
 
 if __name__ == "__main__":

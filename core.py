@@ -8,10 +8,8 @@ from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parent
 DB = Path(os.environ.get("RUA_DB", ROOT / "rua.sqlite3"))
-CONFIG_DIR = Path(os.environ.get("RUA_CONFIG_DIR", ROOT))
+CONFIG_DIR = Path(os.environ.get("RUA_CONFIG_DIR", ROOT / "instance-config"))
 BASE_URL = os.environ.get("RUA_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
-CITIES = {"Ourense", "Vigo", "Santiago de Compostela"}
-STYLES = {"Rap", "Trap", "Drill", "Underground", "Rap gallego"}
 TYPES = {"Concierto", "Sesión / fiesta", "Festival"}
 STATUSES = {"confirmed", "announced", "unverified"}
 FIELDS = ("artist", "city", "venue", "date", "style", "type", "status", "source",
@@ -52,7 +50,7 @@ def get_instance_config():
     path = config_path("instance.json")
     defaults = {
         "name": "Rúa", "description": "Agenda local abierta y autogestionada",
-        "geographic_mode": "local", "municipalities": [], "default_radius_km": 25,
+        "geographic_mode": "unrestricted", "municipalities": [], "default_radius_km": 25,
         "timezone": "Europe/Madrid", "allow_public_registration": False,
         "federation_enabled": False, "municipality_aliases": {}, "provinces": [],
     }
@@ -79,14 +77,17 @@ _PROFILE_CACHE = {}
 
 
 def get_profile():
-    """Perfil de intereses de la instancia (profile.json). Sin fichero: agenda neutra, sin destacados ni avisos.
-    El perfil incluido (rap en Galicia) es solo un ejemplo: se sustituye o se borra sin tocar el código."""
+    """Carga el perfil privado de la instancia. Sin fichero, se aplican valores neutrales."""
     import json
-    defaults = {"name": "", "highlight": [], "notify": [], "show_others": True, "example": False, "interests": {}, "category_rules": {},
-                "follow": [], "notify_tiers": ["followed", "affine"], "discover": {"category": "musica", "min_events": 3, "min_share": 0.3}, "reach": None}
+    neutral_path = ROOT / "presets" / "neutral.json"
+    neutral = json.loads(neutral_path.read_text(encoding="utf-8")) if neutral_path.exists() else {}
+    defaults = {"name": "", "highlight": [], "notify": [], "show_others": True, "example": False, "interests": {},
+                "category_rules": neutral.get("category_rules", {}), "follow": [],
+                "notify_tiers": ["followed", "affine"],
+                "discover": {"category": "musica", "min_events": 3, "min_share": 0.3}, "reach": None}
+    # El perfil es configuración privada de la instancia. Nunca se busca en el
+    # árbol del código: una instalación limpia comienza sin preferencias.
     path = config_path("profile.json")
-    if not path.exists():
-        path = ROOT / "profile.json"
     if not path.exists():
         return defaults
     stamp = (str(path), path.stat().st_mtime_ns)
@@ -372,10 +373,8 @@ def validate_event(data):
         if not isinstance(data.get(key), str) or not data[key].strip():
             raise ValueError(f"Falta el campo obligatorio: {key}")
     ev = {k: str(data.get(k) or "").strip() for k in FIELDS}
-    if ev["city"] not in CITIES:
-        raise ValueError("Ciudad no permitida. Solo Ourense, Vigo o Santiago de Compostela.")
-    if ev["style"] not in STYLES:
-        raise ValueError("Estilo no permitido.")
+    # La compatibilidad con el formato musical heredado no impone ciudades ni géneros
+    # codificados: cada instancia decide sus límites mediante su configuración.
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", ev["date"]):
         raise ValueError("La fecha debe tener formato YYYY-MM-DD.")
     date.fromisoformat(ev["date"])
@@ -494,10 +493,10 @@ def rss_feed():
             f"<pubDate>{_rfc822(e['created_at'])}</pubDate></item>")
     return ('<?xml version="1.0" encoding="UTF-8"?>'
             '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
-            "<title>Rúa — Rap en Galicia</title>"
+            "<title>Rúa — agenda</title>"
             f"<link>{html.escape(BASE_URL)}/</link>"
             f'<atom:link href="{html.escape(BASE_URL)}/feed.xml" rel="self" type="application/rss+xml"/>'
-            "<description>Rap, trap, drill y underground en Ourense, Vigo y Santiago de Compostela.</description>"
+            "<description>Novedades de la agenda Rúa.</description>"
             "<language>es</language>"
             f"<lastBuildDate>{format_datetime(datetime.now(timezone.utc))}</lastBuildDate>"
             f"{''.join(items)}</channel></rss>")

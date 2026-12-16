@@ -8,11 +8,9 @@ on:
     branches: [main, master]
     paths:                           # al editar la configuración se redespliega solo
       - "review.json"
-      - "profile.json"
       - "sources.json"
       - "venues.json"
       - "artists.json"
-      - "instance.json"
       - "categories.json"
       - "places.csv"
       - "places_overrides.csv"
@@ -42,6 +40,16 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Cargar configuración privada (opcional)
+        env:
+          RUA_INSTANCE_JSON: ${{ secrets.RUA_INSTANCE_JSON }}
+          RUA_PROFILE_JSON: ${{ secrets.RUA_PROFILE_JSON }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p instance-config
+          if [ -n "${RUA_INSTANCE_JSON:-}" ]; then printf '%s' "$RUA_INSTANCE_JSON" > instance-config/instance.json; fi
+          if [ -n "${RUA_PROFILE_JSON:-}" ]; then printf '%s' "$RUA_PROFILE_JSON" > instance-config/profile.json; fi
       - name: Restaurar estado anterior
         env:
           GH_TOKEN: ${{ github.token }}

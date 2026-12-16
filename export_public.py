@@ -51,12 +51,11 @@ def export():
     categories = core.get_categories()
 
     config = core.get_instance_config()
+    # No publicar centros, municipios, radios ni modo geográfico privados.
     public_instance = {
-        key: config.get(key)
-        for key in (
-            "name", "description", "geographic_mode",
-            "municipalities", "default_radius_km", "timezone",
-        )
+        "name": "Rúa",
+        "description": "Agenda local abierta y autogestionada",
+        "timezone": config.get("timezone", "Europe/Madrid"),
     }
 
     # Nunca exponer mensajes de error internos ni datos de ejecución privados.

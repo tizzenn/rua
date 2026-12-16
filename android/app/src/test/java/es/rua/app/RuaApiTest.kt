@@ -83,19 +83,6 @@ class RuaApiTest {
         assertEquals(emptyList<RuaActivity>(), RuaApi.parseActivities("""{"otra":1}"""))
     }
 
-    @Test fun parsesProfileWithExampleFlag() {
-        val p = RuaApi.parseProfile("""{"name":"Ejemplo","highlight":["rap"],"notify":["rap","teatro"],"show_others":false,"example":true}""")
-        assertEquals("Ejemplo", p.name)
-        assertEquals(listOf("rap"), p.highlight)
-        assertEquals(listOf("rap", "teatro"), p.notify)
-        assertFalse(p.showOthers)
-        assertTrue(p.example)
-        val neutral = RuaApi.parseProfile("""{}""")
-        assertTrue(neutral.showOthers)
-        assertFalse(neutral.example)
-        assertEquals(emptyList<String>(), neutral.notify)
-    }
-
     @Test fun parsesCategoriesObjectAndArrayForms() {
         val expected = mapOf("musica" to "Música", "rap" to "Rap y hip-hop")
         val obj = """{"categories":[{"id":"musica","name":"Música"},{"id":"rap","name":"Rap y hip-hop"},{"name":"sin id"}]}"""

@@ -20,7 +20,7 @@ SOURCE_TYPES = {"ics", "rss", "atom", "json", "jsonld", "tribe_api", "cultura_ap
 def ensure_config_files():
     """Inicializa el volumen de configuración sin sobrescribir decisiones del administrador."""
     core.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    for name in ("instance.json", "sources.json", "categories.json", "profile.json", "venues.json"):
+    for name in ("instance.json", "sources.json", "categories.json", "venues.json"):
         target = core.config_path(name)
         source = core.ROOT / name
         if not target.exists() and source.exists():
@@ -245,19 +245,22 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json(200, {"events": events, "count": len(events), "legacy": True})
         if path == "/api/activities":
             activities = core.get_activities()
+            # highlight se calcula con el perfil privado del servidor; no se transmite al cliente.
+            for activity in activities:
+                activity.pop("highlight", None)
             return self.send_json(200, {"activities": activities, "count": len(activities)})
         if path == "/api/profile":
-            # Preferencias públicas de visualización y avisos (sin secretos). Vacío = agenda neutra.
-            try: prof = core.get_profile()
-            except ValueError as exc: return self.send_json(500, {"error": str(exc)})
-            return self.send_json(200, {k: prof[k] for k in ("name", "highlight", "notify", "show_others", "example")})
+            # Compatibilidad con clientes antiguos: nunca revelar el perfil privado del servidor.
+            return self.send_json(200, {"name": "", "highlight": [], "notify": [],
+                                        "show_others": True, "example": False})
         if path == "/api/categories":
             return self.send_json(200, {"categories": core.get_categories()})
         if path == "/api/instance":
             config = core.get_instance_config()
-            # La configuración pública no contiene secretos; solo se exponen preferencias de instancia.
-            return self.send_json(200, {k: config.get(k) for k in (
-                "name", "description", "geographic_mode", "municipalities", "default_radius_km", "timezone")})
+            # No exponer centros, municipios, radios ni modo geográfico privados.
+            return self.send_json(200, {"name": "Rúa",
+                "description": "Agenda local abierta y autogestionada",
+                "timezone": config.get("timezone", "Europe/Madrid")})
         if path == "/api/push/key":
             key = push.public_key()
             if not key:

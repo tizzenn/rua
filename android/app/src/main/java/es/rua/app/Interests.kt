@@ -1,34 +1,87 @@
 package es.rua.app
 
-/**
- * Intereses de cada persona. Vacío = sin filtro: la app no asume ningún lugar ni ningún tema.
- * Los temas son ids de categoría de la agenda; los lugares, nombres de municipio.
- */
-data class Interests(val categories: Set<String> = emptySet(), val municipalities: Set<String> = emptySet()) {
-    val isEmpty: Boolean get() = categories.isEmpty() && municipalities.isEmpty()
+import java.text.Normalizer
+import java.util.Locale
 
-    fun matches(a: RuaActivity): Boolean =
-        (categories.isEmpty() || a.categoryIds.any { it in categories }) &&
-        (municipalities.isEmpty() || municipalities.any { it.equals(a.municipality, ignoreCase = true) })
+/** Estilos para etiquetar intereses musicales en el dispositivo, sin catálogo remoto obligatorio. */
+object MusicStyles {
+    data class Style(val id: String, val label: String, val terms: List<String>)
+
+    val all = listOf(
+        Style("rap_hiphop", "Rap / Hip-hop", listOf("rap", "hip hop", "hip-hop", "boom bap", "freestyle", "cypher")),
+        Style("trap_drill", "Trap / Drill", listOf("trap", "drill", "rage rap")),
+        Style("reggaeton_urbano", "Reggaetón / Urbano latino", listOf("reggaeton", "reguetón", "dembow", "urbano latino", "perreo")),
+        Style("pop", "Pop", listOf("pop", "synth pop", "electropop", "dance pop")),
+        Style("indie_alternative", "Indie / Alternativo", listOf("indie", "alternativo", "alternative", "shoegaze", "dream pop", "post-rock")),
+        Style("rock", "Rock", listOf("rock", "hard rock", "classic rock", "garage rock")),
+        Style("metal", "Metal", listOf("metal", "heavy metal", "death metal", "black metal", "metalcore", "doom")),
+        Style("punk_hardcore", "Punk / Hardcore", listOf("punk", "hardcore", "post-punk", "oi!")),
+        Style("electronic_techno", "Electrónica / Techno", listOf("electronica", "electronic", "techno", "trance", "idm")),
+        Style("house", "House", listOf("house", "deep house", "tech house", "disco house")),
+        Style("drum_bass_breakbeat", "Drum & Bass / Breakbeat", listOf("drum and bass", "drum & bass", "dnb", "jungle", "breakbeat", "uk garage")),
+        Style("ambient_experimental", "Ambient / Experimental", listOf("ambient", "experimental", "drone", "noise", "contemporanea experimental")),
+        Style("jazz", "Jazz", listOf("jazz", "bebop", "swing", "big band")),
+        Style("blues_soul", "Blues / Soul", listOf("blues", "soul", "gospel")),
+        Style("funk_disco", "Funk / Disco", listOf("funk", "disco", "boogie")),
+        Style("rnb_neosoul", "R&B / Neo-soul", listOf("r&b", "rnb", "rhythm and blues", "neo soul", "neosoul")),
+        Style("folk_trad", "Folk / Tradicional", listOf("folk", "tradicional", "folk galego", "musica tradicional", "world music")),
+        Style("cantautor", "Cantautor / Canción de autor", listOf("cantautor", "cancion de autor", "singer-songwriter")),
+        Style("clasica_opera", "Clásica / Ópera", listOf("clasica", "musica clasica", "opera", "lirica", "orquesta sinfonica")),
+        Style("flamenco_world", "Flamenco / Fusión", listOf("flamenco", "rumba", "latin jazz", "mestizaje", "fusion"))
+    )
+
+    fun normalize(value: String): String = Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "")
+        .replace(Regex("[^a-z0-9&+]+"), " ")
+        .trim()
+
+    fun matches(activity: RuaActivity, selected: Set<String>): Boolean {
+        if (selected.isEmpty()) return false
+        val haystack = " " + normalize(listOf(activity.title, activity.description)
+            .plus(activity.categories).plus(activity.categoryIds).joinToString(" ")) + " "
+        return all.filter { it.id in selected }.any { style ->
+            style.terms.any { term ->
+                val needle = " " + normalize(term) + " "
+                haystack.contains(needle)
+            }
+        }
+    }
+}
+
+/**
+ * Preferencias personales locales. Vacío = sin filtro.
+ * Las categorías y municipios se conservan solo para leer preferencias antiguas;
+ * la interfaz actual utiliza estilos musicales y artistas.
+ */
+data class Interests(
+    val categories: Set<String> = emptySet(),
+    val municipalities: Set<String> = emptySet(),
+    val followedArtists: Set<String> = emptySet(),
+    val musicStyles: Set<String> = emptySet()
+) {
+    val isEmpty: Boolean get() = categories.isEmpty() && municipalities.isEmpty() &&
+        followedArtists.isEmpty() && musicStyles.isEmpty()
+
+    fun matches(a: RuaActivity): Boolean {
+        val hasTopicPreference = categories.isNotEmpty() || followedArtists.isNotEmpty() || musicStyles.isNotEmpty()
+        val topicMatch = !hasTopicPreference ||
+            a.categoryIds.any { it in categories } ||
+            a.entities.any { entity -> followedArtists.any { it.equals(entity, ignoreCase = true) } } ||
+            MusicStyles.matches(a, musicStyles)
+        val placeMatch = municipalities.isEmpty() ||
+            municipalities.any { it.equals(a.municipality, ignoreCase = true) }
+        return topicMatch && placeMatch
+    }
 }
 
 object Activities {
-    /**
-     * Identidad de una actividad para saber si ya se avisó. Se basa en el CONTENIDO (título, municipio y día) y no en el id:
-     * si el servidor reconstruye su base de datos los ids vuelven a empezar y una novedad real podría confundirse con una vista.
-     */
     fun key(a: RuaActivity): String =
         "${a.title.trim().lowercase()}|${a.municipality.trim().lowercase()}|${a.startsAt.take(10)}"
 
-    /** Estado normalizado para detectar cambios sin avisar por cambios menores de descripción. */
     fun statusFingerprint(activity: RuaActivity): String = activity.status.trim().lowercase().ifBlank { "unknown" }
 
     data class Notice(val activity: RuaActivity, val statusChanged: Boolean)
 
-    /**
-     * Devuelve novedades y cambios de estado de actividades que encajan con los intereses.
-     * Las cancelaciones también se notifican: son un cambio importante, no deben desaparecer en silencio.
-     */
     fun notices(activities: List<RuaActivity>, knownStates: Map<String, String>, interests: Interests): List<Notice> =
         activities.mapNotNull { activity ->
             if (!interests.matches(activity)) return@mapNotNull null
@@ -42,23 +95,15 @@ object Activities {
             }
         }
 
-    /** Compatibilidad con la API anterior, usada por tests/consumidores que solo guardan claves. */
     fun notifiable(activities: List<RuaActivity>, known: Set<String>, interests: Interests): List<RuaActivity> =
         activities.filter { key(it) !in known && !it.status.equals("cancelled", ignoreCase = true) && interests.matches(it) }
 
-    /** Municipios presentes en los datos (nunca una lista fija): la app sirve para cualquier lugar. */
     fun municipalities(activities: List<RuaActivity>): List<String> =
         activities.map { it.municipality.trim() }.filter { it.isNotEmpty() }.distinct().sortedBy { it.lowercase() }
 
-    /** Primero lo que encaja con tus intereses; el resto conserva su orden. */
     fun ordered(activities: List<RuaActivity>, interests: Interests): List<RuaActivity> =
         if (interests.isEmpty) activities else activities.sortedByDescending { interests.matches(it) }
 
-    /** Intereses iniciales: lo que la agenda propone avisar (o destacar), sin tocar los lugares. */
-    fun defaultInterests(profile: RuaProfile): Interests =
-        Interests(categories = (profile.notify.ifEmpty { profile.highlight }).toSet())
-
-    /** Temas a ofrecer: solo los que existen en los datos (más los ya elegidos), con su nombre legible si se conoce. */
     fun categoryChoices(activities: List<RuaActivity>, names: Map<String, String>, selected: Set<String>): Map<String, String> {
         val present = activities.flatMap { it.categoryIds }.toSet() + selected
         return present.associateWith { names[it] ?: it }.toList().sortedBy { it.second.lowercase() }.toMap(LinkedHashMap())

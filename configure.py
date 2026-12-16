@@ -5,10 +5,10 @@
   python configure.py --name "Agenda de Lugo" --municipalities "Lugo,Ribadeo" --provinces "Lugo" --profile running
   python configure.py --everywhere --profile neutral           # sin límite geográfico, sin intereses fijos
   python configure.py --profile rap                            # vuelve al perfil de ejemplo
-  python configure.py --anchors "Ourense:25,Vigo:25,Lugo:25" --follow "Hard GZ,LNDC"   # alcance personal por distancia
+  python configure.py --anchors "Ciudad A:25,Ciudad B:25" --follow "Artista A,Artista B"   # alcance personal por distancia
   python configure.py --no-reach                               # vuelve a la lista de municipios
 
-Escribe instance.json (dónde) y profile.json (qué destacar/avisar) en RUA_CONFIG_DIR o junto al código.
+Escribe instance.json y profile.json (preferencias privadas) en RUA_CONFIG_DIR, fuera del árbol del código.
 Las fuentes (sources.json) y los locales (venues.json) son de cada lugar: ver README, «Cambiar de lugar o de público»."""
 import argparse, json, shutil
 import core
@@ -46,7 +46,7 @@ def main(argv=None):
     ap.add_argument("--everywhere", action="store_true", help="sin límite geográfico (acepta cualquier municipio)")
     ap.add_argument("--provinces", help="provincias del entorno (no cuentan como municipio), separadas por comas")
     ap.add_argument("--aliases", help="alias de municipios: Orense=Ourense,Santiago=Santiago de Compostela")
-    ap.add_argument("--anchors", help="alcance por distancia: Lugar:km,Lugar:km (p. ej. Ourense:25,Vigo:25). Activa geographic_mode=reach")
+    ap.add_argument("--anchors", help="alcance por distancia: Lugar:km,Lugar:km (p. ej. Ciudad A:25,Ciudad B:25). Activa geographic_mode=reach")
     ap.add_argument("--follow", help="artistas que sigues (se aceptan aunque estén lejos y se avisa), separados por comas")
     ap.add_argument("--no-reach", action="store_true", help="vuelve a la lista de municipios (quita el alcance por distancia)")
     ap.add_argument("--clear-sources", action="store_true", help="vacía sources.json (guarda copia .bak): úsalo al cambiar de lugar")
@@ -66,7 +66,7 @@ def main(argv=None):
         raise SystemExit(f"Perfil «{args.profile}» desconocido. Disponibles: {', '.join(available)}")
 
     inst_path = core.config_path("instance.json")
-    inst = json.loads((inst_path if inst_path.exists() else core.ROOT / "instance.json").read_text(encoding="utf-8"))
+    inst = json.loads(inst_path.read_text(encoding="utf-8")) if inst_path.exists() else core.get_instance_config()
     if args.name is not None: inst["name"] = args.name
     if args.description is not None: inst["description"] = args.description
     if args.everywhere:
@@ -87,14 +87,16 @@ def main(argv=None):
 
     prof_path = core.config_path("profile.json")
     if args.anchors is not None or args.follow is not None or args.no_reach:
-        base = json.loads((prof_path if prof_path.exists() else core.ROOT / "profile.json").read_text(encoding="utf-8")) if not args.profile else \
-            {k: v for k, v in available[args.profile].items() if k != "description"}
+        base = json.loads(prof_path.read_text(encoding="utf-8")) if prof_path.exists() else \
+            {k: v for k, v in available["neutral"].items() if k != "description"}
+        if args.profile:
+            base = {k: v for k, v in available[args.profile].items() if k != "description"}
         if args.anchors is not None:
             anchors = []
             for part in filter(None, (x.strip() for x in args.anchors.split(","))):
                 place, _, km = part.rpartition(":")
                 try: anchors.append({"place": place.strip(), "km": float(km)})
-                except ValueError: raise SystemExit(f"Ancla no válida «{part}»: usa Lugar:km (p. ej. Vigo:25).")
+                except ValueError: raise SystemExit(f"Ancla no válida «{part}»: usa Lugar:km (p. ej. Ciudad A:25).")
                 if not place.strip() or float(km) <= 0: raise SystemExit(f"Ancla no válida «{part}»: usa Lugar:km con km > 0.")
             if not anchors: raise SystemExit("--anchors no puede estar vacío.")
             old = base.get("reach") or {}

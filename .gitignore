@@ -8,3 +8,9 @@ __pycache__/
 
 site/
 state/
+
+# Private per-instance configuration (profiles, source lists, local overrides)
+/instance-config/
+
+# Private profile archives must never be committed
+*rua-private-instance-backup*.json

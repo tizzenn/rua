@@ -2,15 +2,16 @@
 
 Fecha de referencia: 2026-12-16.
 Repositorio: https://github.com/tizzenn/rua
-Rama de trabajo: `android/geo-experience`
-Base: `main` en el commit `3b4ed3ac0f7875ecb2684df9dbd664b42011ca0b`.
+Rama de trabajo: `privacy/local-profile-and-backup`
+PR: https://github.com/tizzenn/rua/pull/10
+Base: `main` en el commit `671c29d9b3fcbd6e644df7a0a463fce624625ed3`.
 
 ## Objetivo acordado con el usuario
 
 Continuar el cliente Android nativo de Rúa con estos cambios:
 
-1. Elegir como centro la ubicación actual o escribir cualquier ciudad/municipio; permitir también seleccionar municipios que ya aparecen en la agenda.
-2. Ajustar un radio en kilómetros con un deslizador.
+1. Elegir como centro la ubicación actual o escribir cualquier ciudad/municipio.
+2. Ajustar un radio en kilómetros con un deslizador; el centro + radio es el único sistema de proximidad personal. El filtro rápido de municipio solo filtra el municipio del evento y no crea una lista de municipios favoritos.
 3. Mantener el aspecto oscuro, fondo negro y acento rojo; renovar el icono hacia un símbolo Material sencillo.
 4. Sacar los filtros, intereses y conmutadores de la pantalla principal y agruparlos en Ajustes.
 5. Compartir la agenda completa y compartir cada actividad.
@@ -30,9 +31,9 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
   - pantalla «Qué busca Rúa» con explicación del comportamiento real del cliente;
   - muestra la distancia aproximada en las fichas cuando existen coordenadas.
 - `Notifications.kt`: el trabajador periódico aplica el centro y el radio guardados, además de los intereses. Mantiene una huella de estado por actividad y avisa tanto de actividades nuevas como de cambios de estado (incluidas cancelaciones); no avisa por primera vez de eventos que ya llegan cancelados. La primera sincronización establece una línea base silenciosa y la migración desde la antigua lista de IDs también crea una línea base sin avisos retroactivos. Si Android no concede permiso de notificaciones, no consume ni marca como conocidas las novedades; podrán avisarse cuando se conceda el permiso. Al importar ajustes, las notificaciones quedan desactivadas si falta el permiso del sistema.
-- `SettingsBackup.kt`: copia de ajustes versionada (`es.rua.settings`, v1), exportación/importación JSON con validación completa antes de guardar. Incluye URL de agenda, filtros, intereses, radio, centro y coordenadas; excluye historial/IDs de avisos y permisos del sistema.
-- `MainActivity.kt`: acciones EXPORTAR/IMPORTAR en Ajustes mediante Storage Access Framework (el usuario elige dónde leer/guardar); al importar se actualiza la interfaz y, si cambia la agenda, se reinicia la línea base de avisos.
-- `SettingsBackupTest.kt`: pruebas de formato, versión, radio, URL HTTPS estricta (incluidos host, credenciales, query, fragmento y puerto), coordenadas e intereses vacíos.
+- `SettingsBackup.kt`: copia de ajustes versionada (`es.rua.settings`, v2), exportación/importación JSON con validación completa antes de guardar. Incluye URL, filtros, categorías, municipios, artistas favoritos, radio, centro y coordenadas; excluye historial/IDs de avisos y permisos. Acepta backups v1 y asigna lista de artistas vacía.
+- `MainActivity.kt`: acciones EXPORTAR/IMPORTAR en Ajustes mediante Storage Access Framework; al importar se actualiza la interfaz y, si cambia la agenda, se reinicia la línea base de avisos. El editor musical permite elegir estilos y mantener un directorio manual de artistas/grupos con búsqueda, edición y borrado.
+- `SettingsBackupTest.kt`: pruebas de formato, compatibilidad v1/v2, lista de artistas, radio, URL HTTPS estricta, coordenadas e intereses vacíos.
 - `AndroidManifest.xml`: permisos de ubicación aproximada y precisa. Se solicitan solo al pulsar «Mi ubicación».
 - `ic_rua.xml`: pin rojo sobre fondo negro.
 - `RuaApiTest.kt` y `GeoTest.kt`: cobertura de parseo de coordenadas y cálculo de distancias.
@@ -43,7 +44,9 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 ## Privacidad y persistencia de ajustes
 
 - Las preferencias viven en `SharedPreferences` privadas (`MODE_PRIVATE`) dentro del almacenamiento interno de la app; una actualización normal de la APK conserva esos datos.
-- No se envían preferencias personales al servidor ni se escriben en los JSON públicos de la agenda. No subir `profile.json` personal ni copias exportadas al repositorio.
+- Android no consulta `/api/profile` ni importa favoritos o centros definidos por el servidor. La primera instalación empieza sin intereses; categorías, municipios, artistas favoritos, radio y centro se eligen localmente. Los artistas se comparan con `entities[].name` de cada actividad y participan en ordenación, filtro de intereses y avisos.
+- El servidor mantiene su perfil privado en `RUA_CONFIG_DIR/profile.json`; la API y el sitio estático publican valores neutrales y no publican favoritos, centros personales, radios, niveles de afinidad ni indicadores derivados.
+- No subir `profile.json`, `instance.json` ni copias exportadas al repositorio. Para GitHub Actions, la configuración privada opcional se inyecta desde los secretos `RUA_INSTANCE_JSON` y `RUA_PROFILE_JSON`.
 - `AndroidManifest.xml` mantiene `allowBackup=false`: el sistema no copia automáticamente datos privados a la copia de Android. Para migrar/restaurar se usa la copia JSON manual de Ajustes.
 - El archivo exportado sí contiene la URL de agenda y, si hay centro guardado, sus coordenadas. Tratarlo como información privada y guardarlo en un destino controlado por la persona.
 - Desinstalar la app borra sus preferencias locales. Para reinstalar o cambiar de móvil, exportar antes e importar después.
@@ -62,7 +65,7 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 
 - La app Android no recolecta ni rastrea webs por su cuenta: consume la agenda Rúa configurada.
 - La agenda determina qué fuentes recoge. Android filtra el conjunto publicado.
-- No hay una lista fija/oculta de artistas que siempre aparezcan en Android. El cliente actual trabaja con las categorías que expone la API; el seguimiento nominal y los niveles avanzados «Sigues / Para ti / Por descubrir» son lógica del motor web y no deben anunciarse como implementados en Android.
+- No hay una lista fija/oculta de artistas. Los favoritos introducidos en Android se guardan localmente, se comparan con `entities[].name` y afectan a ordenación, filtro de intereses y avisos. No se envían a la agenda. Los niveles avanzados «Sigues / Para ti / Por descubrir» siguen perteneciendo al motor servidor.
 - El centro y el radio son preferencias locales del dispositivo.
 - Distancia en línea recta, no por carretera.
 - Las actividades sin coordenadas se mantienen visibles y se rotulan «Distancia no disponible»; no inventar una distancia ni descartarlas silenciosamente.
@@ -70,6 +73,9 @@ Continuar el cliente Android nativo de Rúa con estos cambios:
 - La ubicación no se solicita al instalar ni al arrancar: solo cuando la persona pulsa el botón.
 
 ## Validación pendiente (no declarar terminado aún)
+
+- Última modificación: intereses de artistas favoritos y backup JSON v2. CI correspondiente en ejecución; comprobar el resultado del commit actual antes de integrar.
+- No se ha realizado una prueba física en Android de import/export v2, persistencia tras actualizar ni notificaciones filtradas por artista.
 
 1. La CI del commit `beeb619` terminó correctamente (tests Kotlin, APK debug y APK release sin firmar). Los cambios posteriores deben volver a pasar CI; comprobar el último commit antes de cerrar:
    - `gradle -p android testDebugUnitTest`
@@ -117,3 +123,22 @@ git status --short
 ## Nota importante sobre el punto donde quedó Claude
 
 El texto de continuidad de la sesión anterior terminaba justo cuando Claude estaba escribiendo pruebas de la lógica y la pantalla «qué se busca». La rama anterior de GitHub no contenía esos cambios Android: solo estaba integrada la revisión del motor web y el workflow corregido. Esta rama implementa ahora el primer corte de la experiencia Android; la compilación completa y la prueba en dispositivo siguen pendientes.
+
+
+## Interfaz de personalización — 2026-12-16
+
+- Se ha renovado el panel de Ajustes como una pantalla Compose amplia, desplazable y organizada por secciones: agenda, filtros rápidos, intereses, avisos, copia de seguridad y transparencia.
+- El editor de intereses también es una pantalla amplia: permite añadir/quitar artistas y grupos individualmente, añadir municipios manualmente y seleccionar municipios/categorías disponibles.
+- El editor devuelve a Ajustes al guardar o cerrar. Las preferencias siguen en SharedPreferences privadas y los botones de copia siguen usando el selector de documentos de Android.
+- Los municipios elegidos en este editor son filtros de actividades por municipio; no deben confundirse con los centros geográficos de viaje. Android sigue teniendo un único centro geográfico y un radio global. La importación del antiguo perfil del servidor restaura el primer centro; los demás centros, temporadas y modos avanzados siguen en el JSON original.
+- Validación pendiente: volver a ejecutar CI sobre el commit más reciente y probar visualmente en dispositivo la pantalla completa, añadir/quitar favoritos y municipios, y el retorno del editor a Ajustes. No declarar prueba física completada hasta realizarla.
+
+
+## Preferencias musicales y directorio local — 2026-12-16
+
+- Se simplifica la ubicación personal: centro geográfico + radio. Se retira la selección de ayuntamientos como interés independiente; el filtro rápido de municipio del evento sigue disponible.
+- El editor musical ofrece 20 etiquetas combinables: Rap/Hip-hop, Trap/Drill, Reggaetón/Urbano latino, Pop, Indie/Alternativo, Rock, Metal, Punk/Hardcore, Electrónica/Techno, House, Drum & Bass/Breakbeat, Ambient/Experimental, Jazz, Blues/Soul, Funk/Disco, R&B/Neo-soul, Folk/Tradicional, Cantautor, Clásica/Ópera y Flamenco/Fusión.
+- Las etiquetas se comparan localmente con título, descripción, categorías y category_ids publicados por la agenda. Es una heurística textual; no se consulta un catálogo musical remoto ni se garantiza clasificar una actividad si la fuente no aporta esas palabras.
+- Directorio de artistas y grupos manual: añadir, buscar, editar y quitar nombres libremente. No se valida contra una base externa ni se impide guardar artistas locales o poco conocidos. Los favoritos se comparan con entities[].name publicado por la agenda.
+- Backup actualizado a es.rua.settings v3 con music_styles. Sigue aceptando v1/v2; las antiguas selecciones de municipios/categorías dejan de aplicarse y no se importan como preferencias actuales. La migración privada anterior conserva artistas y traduce el interés antiguo «rap» a la etiqueta Rap/Hip-hop.
+- Pruebas nuevas para coincidencia de estilos y compatibilidad de copias antiguas. CI pendiente para el último commit; después probar visualmente en dispositivo la edición/guardado, el filtro y la importación/exportación v3.

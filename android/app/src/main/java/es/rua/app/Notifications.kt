@@ -71,7 +71,8 @@ class RuaSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
             val interests = Interests(
                 prefs.getStringSet("interest_categories", emptySet()).orEmpty().toSet(),
-                prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().toSet()
+                prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().toSet(),
+                prefs.getStringSet("interest_artists", emptySet()).orEmpty().toSet()
             )
             val anchorLat = prefs.getString("anchor_lat", null)?.toDoubleOrNull()
             val anchorLon = prefs.getString("anchor_lon", null)?.toDoubleOrNull()

@@ -2,7 +2,7 @@
 
 Agenda local abierta, generalista y autogestionada. La aplicación musical de v3.3 se conserva como módulo heredado mientras se incorpora un modelo universal de actividades, categorías, entidades, lugares y fuentes.
 
-La primera instancia mantiene Ourense, Vigo y Santiago de Compostela en `instance.json`, pero el ámbito ya no está codificado en el núcleo generalista: cada instalación define sus municipios y radio en su propia configuración. Las rutas y validaciones heredadas de música siguen conservando compatibilidad con la v3.3.
+Las preferencias de cada instancia viven fuera del código, en `RUA_CONFIG_DIR`. Una instalación nueva es neutral; las rutas heredadas siguen siendo compatibles sin imponer ciudades ni géneros.
 
 ## Arranque local (Arch Linux)
 
@@ -165,7 +165,7 @@ Añade artistas emergentes y underground cuando haya una fuente razonable que pe
 
 ### Restricciones geográficas y de género
 
-- Solo Ourense, Vigo y Santiago de Compostela.
+- La cobertura geográfica la define cada instancia; el núcleo no contiene una lista fija de ciudades.
 - La localidad real del recinto prevalece sobre la ciudad mencionada en la descripción o en el itinerario de gira.
 - No se infiere la fecha de anuncio a partir de `pubDate`, `updated`, `CREATED`, `DTSTAMP` o la fecha en que se ejecuta el recolector.
 - El evento debe tener fecha futura, artista identificable, ciudad permitida y estilo acreditado por texto o catálogo.
@@ -218,24 +218,38 @@ python server.py import eventos-ejemplo.json
 
 El cliente Android nativo está en `android/`. Reutiliza `GET /api/activities`, no requiere cambiar el backend y no incorpora Firebase ni servicios propietarios. Incluye filtros, búsqueda y avisos locales mediante WorkManager cada seis horas aproximadamente. La primera sincronización de avisos crea una línea base silenciosa. Requiere servidor HTTPS. Instrucciones y limitaciones en `android/README.md`.
 
-## Perfil de intereses (`profile.json`)
-Rúa es una agenda general. Lo que cada persona o instancia quiere ver destacado o recibir por aviso se define en
-**`profile.json`**, sin tocar código. El que se incluye (**rap en Galicia**) es solo un ejemplo, como un lorem ipsum:
-edítalo, sustitúyelo o bórralo (sin él la agenda es neutra: sin destacados ni avisos).
+## Perfil privado de la instancia
 
-| Campo | Qué hace |
-|---|---|
-| `highlight` | ids de `categories.json` que salen destacadas (`highlight: true` en `/api/activities`) |
-| `notify` | categorías que generan aviso push. Vacío = sin avisos de actividades |
-| `show_others` | `false` oculta lo que no sea destacado (lo aplica el cliente) |
-| `interests` | por categoría: `keywords`, `artists_file` (catálogo como `artists.json`) y `requires_category` |
-| `category_rules` | palabras clave en el título que asignan categorías a fuentes generalistas (ICS, RSS…) |
+Las preferencias del motor (artistas seguidos, temas, municipios de referencia, radios, temporadas y modos de viaje)
+se guardan en `RUA_CONFIG_DIR/profile.json`, fuera del árbol del código. La configuración geográfica de la instancia
+se guarda junto a ella en `instance.json`. En una instalación nueva, Rúa empieza con un perfil neutral y sin lugares
+o artistas preseleccionados.
 
-`requires_category` evita falsos positivos: una mención de «rap» solo en la descripción cuenta si la actividad ya es
-de esa categoría (p. ej. `musica`); en el título cuenta siempre. Lo que no encaja en ninguna regla cae en
-`default_category` de la fuente (`otros` por defecto). `GET /api/profile` expone `name/highlight/notify/show_others`.
+- `presets/*.json` son plantillas genéricas opcionales; no representan los gustos de quien mantiene el proyecto.
+- `artists.json` es un catálogo público de entidades y alias para reconocer eventos; no es una lista de favoritos.
+- La API pública y el sitio estático no publican artistas seguidos, anclas personales, radios, niveles de afinidad ni
+  indicadores derivados del perfil.
+- El cliente Android no descarga perfiles de la agenda. Sus preferencias se guardan en el almacenamiento privado del
+  dispositivo y se trasladan mediante la copia JSON manual de Ajustes.
 
-**Ejemplo para otro uso** (carreras populares): `"highlight": ["running-trail"], "interests": {"running-trail": {"keywords": ["carreira", "trail"]}}`.
+Para una ejecución local, configura `RUA_CONFIG_DIR` (por defecto `instance-config/`, ignorado por Git) y ejecuta
+`python configure.py`. En GitHub Actions se pueden guardar los JSON privados como secretos del repositorio:
+`RUA_INSTANCE_JSON` y `RUA_PROFILE_JSON`. Si no se definen, la publicación será una agenda general sin perfil.
+
+Copia privada completa (instancia + perfil), con validación y sin sobrescribir por accidente:
+
+```bash
+python tools/private_config.py export ~/rua-private-instance-backup.json
+python tools/private_config.py import ~/rua-private-instance-backup.json --replace
+```
+
+El formato `es.rua.private-instance` es una copia del perfil del motor del servidor; no es el backup de Ajustes Android.
+Para GitHub Actions, extrae cada objeto y guárdalo como secreto (nunca como archivo del repositorio):
+
+```bash
+jq -c '.instance' ~/rua-private-instance-backup.json | gh secret set RUA_INSTANCE_JSON
+jq -c '.profile' ~/rua-private-instance-backup.json | gh secret set RUA_PROFILE_JSON
+```
 
 ## Ámbito geográfico (municipio)
 Orden de decisión para cada actividad: 1) **`venues.json`** (municipio real del local; p. ej. *Sala Queen* está en **Mos**,
@@ -293,8 +307,7 @@ No hace falta ningún servidor ni dejar el PC encendido. El workflow `.github/wo
 4. Genera el sitio estático con `publish_static.py` (carpeta `site/`) y lo publica en GitHub Pages.
 5. Guarda la base de datos de vuelta en la release.
 
-**Qué publica:** `index.html` (lista con buscador y filtros, lo destacado por el perfil arriba), `feed.xml` (RSS de lo
-destacado), `activities.json`, `profile.json`, `categories.json`, `status.json` y copias sin extensión en `api/activities`,
+**Qué publica:** `index.html` (lista general con buscador y filtros), `feed.xml` (RSS general), `activities.json`, `profile.json`, `categories.json`, `status.json` y copias sin extensión en `api/activities`,
 `api/profile`, etc., por si un cliente espera las mismas rutas que el servidor. Los JSON no llevan huellas internas, errores ni URLs de fuentes.
 
 **Puesta en marcha (una sola vez):**
@@ -304,7 +317,7 @@ destacado), `activities.json`, `profile.json`, `categories.json`, `status.json` 
 
 **Avisos en el móvil (opcional, gratis):** instala la app **ntfy**, suscríbete a un tema con nombre largo y aleatorio (quien
 lo conozca puede leer los avisos) y guárdalo como secreto del repo: *Settings → Secrets and variables → Actions → New
-repository secret → `NTFY_TOPIC`*. Se avisa de las categorías de `profile.json › notify` (nuevas y cancelaciones) y de fuentes
+repository secret → `NTFY_TOPIC`*. Se avisa de las categorías privadas configuradas en `instance-config/profile.json` (nuevas y cancelaciones) y de fuentes
 rotas. Sin ese secreto simplemente no hay avisos. *Web Push* necesita un servidor que reciba las suscripciones, por eso aquí se usa ntfy.
 
 **Corregir falsos positivos sin servidor: `review.json`.** Edítalo desde la web de GitHub (icono del lápiz) y confirma el
@@ -323,7 +336,7 @@ Un `review.json` mal escrito se ignora con un aviso en el registro y no rompe el
 - Las horas del cron son UTC y GitHub puede retrasar las ejecuciones programadas unos minutos.
 
 ## Cambiar de lugar o de público (el ejemplo no ata a nada)
-Lo de «Ourense, Vigo, Santiago y rap» es **solo un ejemplo de demostración**, como un lorem ipsum. Nada de eso está en el
+Los lugares de una instancia se guardan en configuración privada, no en el
 código: se reparte en tres capas, todas editables.
 
 | Capa | Fichero | Qué decide |
@@ -337,7 +350,7 @@ de partida: en la web (*Mis intereses*, se guarda en el navegador) y en la app A
 
 ```bash
 python configure.py --list                              # perfiles: rap (ejemplo), running, cultura, neutral
-python configure.py --name "Agenda de Lugo" --municipalities "Lugo,Ribadeo" --provinces "Lugo" --profile running --clear-sources
+python configure.py --name "Agenda de ejemplo" --municipalities "Municipio A,Municipio B" --profile neutral --clear-sources
 python configure.py --everywhere --profile neutral      # sin límite geográfico y sin intereses fijos
 python configure.py --profile rap                       # vuelve al perfil de ejemplo
 ```
@@ -346,8 +359,7 @@ Después añade las fuentes del tuyo en `sources.json` (hay un ejemplo en `examp
 `python collector.py --inspect "Nombre"`. Para crear tu propia agenda: haz un *fork* del repositorio, ejecuta `configure.py`,
 ajusta las fuentes y activa GitHub Pages (sección «Alojamiento GRATIS»). La app Android solo necesita la dirección de tu sitio.
 
-**Perfil de ejemplo marcado:** `profile.json` lleva `"example": true`; la web y la app lo avisan («Perfil de ejemplo…»).
-Pon `false` (o usa `configure.py --profile neutral`) al publicar tu agenda de verdad.
+Los presets son opcionales y no se aplican automáticamente. `neutral` es el punto de partida recomendado.
 
 
 ## Qué buscas y hasta dónde vas (alcance por distancia)
@@ -357,10 +369,10 @@ Rúa separa tres preguntas que antes iban mezcladas:
 |---|---|---|
 | **¿Qué recojo?** Todo Galicia, sin filtrar por ciudad | `sources.json` + `reach.ingest_km` | un concierto en Mos, Ribadavia o A Coruña entra |
 | **¿Qué me interesa?** Tres niveles | `profile.json` (`follow`, `highlight`/`interests`, `discover`) | Sigues · Para ti · Por descubrir |
-| **¿Hasta dónde voy?** | `profile.json › reach` | 25 km alrededor de Ourense, Vigo, Santiago y Lugo; ×0,7 en invierno; modo «escapada» ×2 con A Coruña |
+| **¿Hasta dónde voy?** | `profile.json › reach` | radios configurables alrededor de los centros privados; temporadas y modos opcionales |
 
 **Niveles de interés** (de más a menos), cada uno con su radio:
-- **Sigues** (`follow`): artistas por nombre o alias (`LNDC`). Se aceptan lejos (`reach.tiers.followed`, 250 km) y siempre avisan.
+- **Sigues** (`follow`): artistas por nombre o alias (`Alias A`). Se aceptan lejos (`reach.tiers.followed`, 250 km) y siempre avisan.
 - **Para ti**: encaja con tus temas (`highlight`, p. ej. «rap», detectado por etiquetas, palabras clave o el catálogo `artists.json`). Radio normal de cada ancla.
 - **Por descubrir**: música sin etiqueta de tu género en una **sala donde suele haber lo que te gusta** (≥3 actos y ≥30 % de interés, aprendido de tus propios datos). Radio reducido (×0,6). Sirve para encontrar grupos emergentes que no conoces. No avisa salvo que lo pidas en `notify_tiers`.
 
@@ -368,15 +380,12 @@ Rúa separa tres preguntas que antes iban mezcladas:
 (`places.csv`, 308 municipios gallegos). Lo permitido = `km del ancla × multiplicador del nivel × época × modo`. Las anclas con `"modes": ["escapada"]`
 solo cuentan en ese modo. Una actividad entra si cae dentro del radio de **alguna** ancla activa.
 
-**La web** (`publish_static.py`) muestra la distancia en cada tarjeta, por qué aparece («Sigues a Hard GZ», «Sala con 3 de 8 actos de tu interés»), y un panel *Hasta dónde voy* con modo,
-deslizador de ajuste, niveles y «mostrar también lo que queda fuera de alcance». Todo se recalcula en el navegador con las distancias a cada ancla que lleva el JSON, y se recuerda.
-Lo que no tiene ningún nivel de interés no se publica si `show_others` es `false`.
+La web estática publica una agenda general y no contiene distancias a centros personales, artistas seguidos ni razones de afinidad. Los filtros elegidos en el navegador se guardan localmente.
 
-**Avisos** (`ci_notify.py` / app): solo niveles de `notify_tiers` (por defecto Sigues y Para ti) **y** dentro del alcance actual, con el texto
-`Vigo · 2026-12-05 · 9 km · Sigues a Hard GZ`.
+**Avisos** (`ci_notify.py` / app): el motor del servidor puede usar el perfil privado local para decidir qué avisar; esos datos no se incluyen en la publicación.
 
 ```bash
-python configure.py --anchors "Ourense:25,Vigo:25,Santiago de Compostela:25,Lugo:25" --follow "Hard GZ,LNDC"
+python configure.py --anchors "Ciudad A:25,Ciudad B:25" --follow "Artista A,Artista B"
 python configure.py --no-reach                       # vuelve a la lista de municipios
 python tools/build_places.py --provinces 15,27,32,36 # regenera places.csv (otra región: otros códigos INE)
 ```

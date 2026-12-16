@@ -8,12 +8,12 @@ import org.junit.Test
 class InterestsTest {
     private fun act(
         id: String = "", title: String = "X", municipality: String = "Vigo", cats: List<String> = emptyList(),
-        status: String = "scheduled", startsAt: String = "2026-12-01"
+        status: String = "scheduled", startsAt: String = "2026-12-01", entities: List<String> = emptyList()
     ) = RuaActivity(
         id = id, title = title, description = "", municipality = municipality, venue = "", address = "",
         startsAt = startsAt, endsAt = "", eventType = "", status = status, verification = "", sourceName = "",
         sourceUrl = "", ticketUrl = "", announcedAt = "", registrationOpensAt = "",
-        categories = emptyList(), entities = emptyList(), categoryIds = cats
+        categories = emptyList(), entities = entities, categoryIds = cats
     )
 
     @Test fun emptyInterestsMatchEverything() {
@@ -34,6 +34,34 @@ class InterestsTest {
         assertFalse(i.matches(act(cats = listOf("rap"), municipality = "Lugo")))
         assertFalse(i.matches(act(cats = listOf("teatro"), municipality = "Vigo")))
         assertTrue(Interests(municipalities = setOf("Lugo")).matches(act(municipality = "LUGO")))
+    }
+
+    @Test fun musicStyleTagsMatchPublishedActivityText() {
+        val rap = Interests(musicStyles = setOf("rap_hiphop"))
+        assertTrue(rap.matches(act(title = "Noche de Hip-Hop en Vigo")))
+        assertTrue(rap.matches(act(title = "Batalla de freestyle")))
+        assertFalse(rap.matches(act(title = "Festival de teatro")))
+        val rock = Interests(musicStyles = setOf("rock"))
+        assertTrue(rock.matches(act(title = "Rock en directo")))
+        assertFalse(rock.matches(act(title = "Popular festa")))
+    }
+
+    @Test fun multipleMusicStylesAreCombinedAsAlternatives() {
+        val interests = Interests(musicStyles = setOf("jazz", "flamenco_world"))
+        assertTrue(interests.matches(act(title = "Noche de jazz")))
+        assertTrue(interests.matches(act(title = "Festival flamenco")))
+        assertFalse(interests.matches(act(title = "Concierto pop")))
+    }
+
+    @Test fun followedArtistsMatchEntityNamesWithoutRequiringMusicCategory() {
+        val interests = Interests(followedArtists = setOf("Hard GZ", "Los Niños del Caminito"))
+        assertTrue(interests.matches(act(title = "Concierto", cats = listOf("musica"), entities = listOf("Hard GZ"))))
+        assertTrue(interests.matches(act(title = "Sesión", cats = emptyList(), entities = listOf("LOS NIÑOS DEL CAMINITO"))))
+        assertFalse(interests.matches(act(title = "Otro artista", cats = listOf("musica"), entities = listOf("Otro"))))
+        val placeBound = Interests(followedArtists = setOf("Hard GZ"), municipalities = setOf("Vigo"))
+        assertFalse(placeBound.matches(act(title = "Hard GZ", entities = listOf("Hard GZ"), municipality = "Lugo")))
+        assertTrue(placeBound.matches(act(entities = listOf("Hard GZ"), municipality = "Vigo")))
+        assertFalse(interests.isEmpty)
     }
 
     @Test fun notifiableOnlyNewRelevantAndNotCancelled() {
@@ -58,6 +86,18 @@ class InterestsTest {
         val notices = Activities.notices(listOf(existing, changed, fresh, ignored, alreadyCancelled), known, Interests(categories = setOf("rap")))
         assertEquals(listOf("Festival", "Nuevo"), notices.map { it.activity.title })
         assertEquals(listOf(true, false), notices.map { it.statusChanged })
+    }
+
+    @Test fun followedArtistPreferencesAreUsedForNewActivityNotices() {
+        val known = act(id = "1", title = "Ya vista", entities = listOf("Hard GZ"))
+        val fresh = act(id = "2", title = "Hard GZ en directo", entities = listOf("Hard GZ"))
+        val unrelated = act(id = "3", title = "Otro", entities = listOf("Otro artista"))
+        val notices = Activities.notices(
+            listOf(known, fresh, unrelated),
+            mapOf(Activities.key(known) to Activities.statusFingerprint(known)),
+            Interests(followedArtists = setOf("Hard GZ"))
+        )
+        assertEquals(listOf("Hard GZ en directo"), notices.map { it.activity.title })
     }
 
     @Test fun statusComparisonIgnoresWhitespaceAndCase() {
@@ -86,14 +126,6 @@ class InterestsTest {
         val data = listOf(act(id = "a", cats = listOf("x")), act(id = "b", cats = listOf("rap")), act(id = "c", cats = listOf("y")), act(id = "d", cats = listOf("rap")))
         assertEquals(listOf("b", "d", "a", "c"), Activities.ordered(data, Interests(categories = setOf("rap"))).map { it.id })
         assertEquals(listOf("a", "b", "c", "d"), Activities.ordered(data, Interests()).map { it.id })
-    }
-
-    @Test fun defaultInterestsUseNotifyThenHighlightThenNothing() {
-        fun p(h: List<String>, n: List<String>) = RuaProfile("p", h, n, true, false)
-        assertEquals(setOf("rap"), Activities.defaultInterests(p(listOf("teatro"), listOf("rap"))).categories)
-        assertEquals(setOf("teatro"), Activities.defaultInterests(p(listOf("teatro"), emptyList())).categories)
-        assertTrue(Activities.defaultInterests(p(emptyList(), emptyList())).isEmpty)
-        assertTrue(Activities.defaultInterests(p(listOf("a"), listOf("b"))).municipalities.isEmpty())
     }
 
     @Test fun categoryChoicesOnlyPresentOrSelectedWithReadableNames() {

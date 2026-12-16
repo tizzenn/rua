@@ -24,11 +24,17 @@ data class ImportedRuaSettings(
     val anchorLabel: String,
     val categories: Set<String>,
     val municipalities: Set<String>,
-    val onlyInterests: Boolean
+    val followedArtists: Set<String>,
+    val musicStyles: Set<String>,
+    val onlyInterests: Boolean,
+    val preserveServerUrl: Boolean = false,
+    val includesNotifications: Boolean = true,
+    val migrationNotice: String? = null
 )
 
 object RuaSettingsBackup {
-    private const val VERSION = 1
+    private const val VERSION = 3
+    private const val PRIVATE_INSTANCE_FORMAT = "es.rua.private-instance"
 
     fun export(prefs: SharedPreferences): String {
         val json = JSONObject()
@@ -46,8 +52,10 @@ object RuaSettingsBackup {
                 .putNullable("anchor_lat", prefs.getString("anchor_lat", null))
                 .putNullable("anchor_lon", prefs.getString("anchor_lon", null))
                 .put("anchor_label", prefs.getString("anchor_label", "") ?: "")
-                .put("interest_categories", JSONArray(prefs.getStringSet("interest_categories", emptySet()).orEmpty().sorted()))
-                .put("interest_municipalities", JSONArray(prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().sorted()))
+                .put("interest_categories", JSONArray())
+                .put("interest_municipalities", JSONArray())
+                .put("followed_artists", JSONArray(prefs.getStringSet("interest_artists", emptySet()).orEmpty().sorted()))
+                .put("music_styles", JSONArray(prefs.getStringSet("interest_music_styles", emptySet()).orEmpty().sorted()))
                 .put("only_interests", prefs.getBoolean("only_interests", false)))
         return json.toString(2)
     }
@@ -56,8 +64,10 @@ object RuaSettingsBackup {
     fun parse(source: String): ImportedRuaSettings {
         require(source.length <= 1_000_000) { "El archivo de ajustes es demasiado grande." }
         val root = JSONObject(source)
+        if (root.optString("format") == PRIVATE_INSTANCE_FORMAT) return parsePrivateInstance(root)
         require(root.optString("format") == "es.rua.settings") { "Este archivo no es una copia de ajustes de Rúa." }
-        require(root.optInt("version", -1) == VERSION) { "Versión de copia no compatible." }
+        val version = root.optInt("version", -1)
+        require(version in 1..VERSION) { "Versión de copia no compatible." }
         val s = root.getJSONObject("settings")
         val rawUrl = s.optString("server_url", "").trim()
         val url = if (rawUrl.isEmpty()) "" else runCatching {
@@ -78,9 +88,13 @@ object RuaSettingsBackup {
             }
         }
         val categories = s.getJSONArray("interest_categories").toStringSet()
-        val municipalities = s.getJSONArray("interest_municipalities").toStringSet()
-        require(categories.size <= 500 && municipalities.size <= 500) { "La copia contiene demasiados intereses." }
-        require(categories.all { it.isNotBlank() && it.length <= 200 } && municipalities.all { it.isNotBlank() && it.length <= 200 }) {
+        val municipalities = emptySet<String>()
+        val artists = (s.optJSONArray("followed_artists") ?: JSONArray()).toStringSet()
+        val styles = if (version >= 3) (s.optJSONArray("music_styles") ?: JSONArray()).toStringSet() else emptySet()
+        require(categories.size <= 500 && artists.size <= 500 && styles.size <= MusicStyles.all.size) { "La copia contiene demasiados intereses." }
+        require(categories.all { it.isNotBlank() && it.length <= 200 } &&
+            artists.all { it.isNotBlank() && it.length <= 200 } &&
+            styles.all { id -> MusicStyles.all.any { it.id == id } }) {
             "Hay intereses no válidos en la copia."
         }
         return ImportedRuaSettings(
@@ -94,9 +108,80 @@ object RuaSettingsBackup {
             anchorLat = lat,
             anchorLon = lon,
             anchorLabel = s.optString("anchor_label", ""),
-            categories = categories,
+            categories = emptySet(),
             municipalities = municipalities,
-            onlyInterests = s.optBoolean("only_interests", false) && (categories.isNotEmpty() || municipalities.isNotEmpty())
+            followedArtists = artists,
+            musicStyles = styles,
+            onlyInterests = s.optBoolean("only_interests", false) && (styles.isNotEmpty() || artists.isNotEmpty())
+        )
+    }
+
+
+    /**
+     * Importación de transición desde la copia privada del motor servidor.
+     * Android tiene un único centro/radio y no implementa temporadas ni modos avanzados:
+     * se restaura el primer ancla y se conserva el archivo original para una restauración completa.
+     */
+    private fun parsePrivateInstance(root: JSONObject): ImportedRuaSettings {
+        require(root.optInt("version", -1) == 1) { "Versión de perfil privado no compatible." }
+        val instance = root.optJSONObject("instance") ?: throw IllegalArgumentException("Falta la configuración de instancia.")
+        val profile = root.optJSONObject("profile") ?: throw IllegalArgumentException("Falta el perfil privado.")
+        fun arrayStrings(value: org.json.JSONArray?): Set<String> =
+            value?.let { (0 until it.length()).mapNotNull { i -> it.optString(i).trim().takeIf(String::isNotEmpty) }.toSet() } ?: emptySet()
+
+        val categories = arrayStrings(profile.optJSONArray("highlight")) +
+            arrayStrings(profile.optJSONArray("notify")) +
+            (profile.optJSONObject("interests")?.let { obj ->
+                buildSet { val keys = obj.keys(); while (keys.hasNext()) add(keys.next()) }
+            } ?: emptySet())
+        val artists = buildSet {
+            val followed = profile.optJSONArray("follow") ?: org.json.JSONArray()
+            for (i in 0 until followed.length()) {
+                when (val item = followed.opt(i)) {
+                    is String -> item.trim().takeIf(String::isNotEmpty)?.let(::add)
+                    is JSONObject -> {
+                        item.optString("name").trim().takeIf(String::isNotEmpty)?.let(::add)
+                        val aliases = item.optJSONArray("aliases") ?: org.json.JSONArray()
+                        for (j in 0 until aliases.length()) aliases.optString(j).trim().takeIf(String::isNotEmpty)?.let(::add)
+                    }
+                }
+            }
+        }
+        require(categories.size <= 500 && artists.size <= 500 &&
+            categories.all { it.length <= 200 } && artists.all { it.length <= 200 }) {
+            "El perfil privado contiene demasiados intereses o nombres demasiado largos."
+        }
+
+        val styles = if (categories.any { it.equals("rap", true) || it.equals("hip-hop", true) }) setOf("rap_hiphop") else emptySet()
+        val anchors = profile.optJSONObject("reach")?.optJSONArray("anchors")
+        val firstAnchor = anchors?.optJSONObject(0)
+        val place = firstAnchor?.optString("place")?.trim().orEmpty()
+            .ifBlank { instance.optJSONArray("municipalities")?.optString(0)?.trim().orEmpty() }
+        val radius = firstAnchor?.optDouble("km", instance.optDouble("default_radius_km", 25.0))
+            ?: instance.optDouble("default_radius_km", 25.0)
+        require(radius.isFinite() && radius in 1.0..250.0) {
+            "El primer radio del perfil privado debe estar entre 1 y 250 km para Android."
+        }
+        val only = !profile.optBoolean("show_others", true) && (categories.isNotEmpty() || artists.isNotEmpty())
+        return ImportedRuaSettings(
+            serverUrl = "",
+            notifications = false,
+            filterCity = "Todas",
+            filterCategory = "Todas",
+            radiusKm = radius.toFloat(),
+            anchorCity = place,
+            anchorMode = "city",
+            anchorLat = null,
+            anchorLon = null,
+            anchorLabel = place,
+            categories = emptySet(),
+            municipalities = emptySet(),
+            followedArtists = artists,
+            musicStyles = styles,
+            onlyInterests = only && (styles.isNotEmpty() || artists.isNotEmpty()),
+            preserveServerUrl = true,
+            includesNotifications = false,
+            migrationNotice = "Se ha importado el perfil privado del servidor. Android usa un solo centro y radio: se ha restaurado el primero. Conserva el JSON original para recuperar también los demás centros, temporadas y modos avanzados."
         )
     }
 
@@ -110,8 +195,10 @@ object RuaSettingsBackup {
             .putString("anchor_city", value.anchorCity)
             .putString("anchor_mode", value.anchorMode)
             .putString("anchor_label", value.anchorLabel)
-            .putStringSet("interest_categories", value.categories)
-            .putStringSet("interest_municipalities", value.municipalities)
+            .putStringSet("interest_categories", emptySet())
+            .putStringSet("interest_municipalities", emptySet())
+            .putStringSet("interest_artists", value.followedArtists)
+            .putStringSet("interest_music_styles", value.musicStyles)
             .putBoolean("only_interests", value.onlyInterests)
             .putBoolean("interests_initialized", true)
             .apply {
