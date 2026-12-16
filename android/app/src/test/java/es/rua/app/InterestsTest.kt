@@ -41,9 +41,10 @@ class InterestsTest {
         assertTrue(interests.matches(act(title = "Concierto", cats = listOf("musica"), entities = listOf("Hard GZ"))))
         assertTrue(interests.matches(act(title = "Sesión", cats = emptyList(), entities = listOf("LOS NIÑOS DEL CAMINITO"))))
         assertFalse(interests.matches(act(title = "Otro artista", cats = listOf("musica"), entities = listOf("Otro"))))
-        assertFalse(interests.matches(act(title = "Hard GZ", entities = listOf("Hard GZ"), municipality = "Lugo")))
-        assertTrue(Interests(followedArtists = setOf("Hard GZ"), municipalities = setOf("Vigo"))
-            .matches(act(entities = listOf("Hard GZ"), municipality = "Vigo")))
+        val placeBound = Interests(followedArtists = setOf("Hard GZ"), municipalities = setOf("Vigo"))
+        assertFalse(placeBound.matches(act(title = "Hard GZ", entities = listOf("Hard GZ"), municipality = "Lugo")))
+        assertTrue(placeBound.matches(act(entities = listOf("Hard GZ"), municipality = "Vigo")))
+        assertFalse(interests.isEmpty)
     }
 
     @Test fun notifiableOnlyNewRelevantAndNotCancelled() {
