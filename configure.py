@@ -66,7 +66,7 @@ def main(argv=None):
         raise SystemExit(f"Perfil «{args.profile}» desconocido. Disponibles: {', '.join(available)}")
 
     inst_path = core.config_path("instance.json")
-    inst = json.loads((inst_path if inst_path.exists() else core.ROOT / "instance.json").read_text(encoding="utf-8"))
+    inst = json.loads(inst_path.read_text(encoding="utf-8")) if inst_path.exists() else core.get_instance_config()
     if args.name is not None: inst["name"] = args.name
     if args.description is not None: inst["description"] = args.description
     if args.everywhere:
