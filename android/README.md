@@ -22,6 +22,9 @@ La app **no lleva ningún lugar ni tema fijado**. Tú indicas la dirección de u
 - Búsqueda de texto y filtros por municipio/categoría.
 - Ficha con fecha, recinto, participantes, estado, verificación, fuente y entradas.
 - Dirección del servidor configurable; exige HTTPS y no guarda credenciales.
+- Ajustes privados guardados en el almacenamiento interno de la app; permanecen al actualizarla y no se publican en la agenda ni en GitHub.
+- Copia de seguridad manual en JSON: exportar/importar URL de agenda, filtros, intereses, radio, centro y coordenadas para migrar a otro móvil o restaurar ajustes.
+- La importación valida el formato y todos los valores antes de sustituir la configuración. El historial de avisos y los permisos del sistema no se copian.
 - Avisos locales con WorkManager, consultando el servidor cada seis horas aproximadamente cuando Android lo permita.
 - La primera consulta de avisos establece una línea base silenciosa; solo las actividades descubiertas después pueden generar notificación. Los IDs se guardan localmente para evitar repeticiones.
 - Kotlin + Jetpack Compose + AndroidX; sin Firebase, Google Play Services, analítica ni SDK propietario.
