@@ -1,0 +1,3 @@
+Redesigned event list with location, filters and interests cards.
+More readable event details, wrapping tags and Material Design action icons.
+New red-and-black icon. Location center and radius are also available in Settings.
