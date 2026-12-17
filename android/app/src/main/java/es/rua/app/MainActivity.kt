@@ -17,6 +17,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ConfirmationNumber
@@ -74,7 +75,7 @@ private fun RuaTheme(content: @Composable () -> Unit) {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun RuaHome() {
     val context = LocalContext.current
@@ -412,6 +413,7 @@ private fun FilterRow(label: String, options: List<String>, selected: String, on
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ActivityCard(activity: RuaActivity, starred: Boolean = false, agendaUrl: String = "", anchor: GeoAnchor? = null) {
     val context = LocalContext.current
@@ -512,6 +514,7 @@ private fun openUrl(context: Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SettingsDialog(
     current: String, notifications: Boolean, selectedCity: String, selectedCategory: String,
@@ -650,6 +653,7 @@ private fun AboutSearchDialog(onDismiss: () -> Unit) {
         } }, confirmButton = { TextButton(onClick = onDismiss) { Text("ENTENDIDO", color = Accent) } }, containerColor = SurfaceDark)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InterestsDialog(
     interests: Interests,
