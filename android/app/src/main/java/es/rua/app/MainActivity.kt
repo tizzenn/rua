@@ -516,11 +516,11 @@ private fun openUrl(context: Context, url: String) {
 private fun SettingsDialog(
     current: String, notifications: Boolean, selectedCity: String, selectedCategory: String,
     cities: List<String>, categories: List<String>, onlyInterests: Boolean, backupStatus: String?,
+    anchorLabel: String, cityQuery: String, radiusKm: Float, locationStatus: String, interests: Interests,
     onDismiss: () -> Unit, onEditInterests: () -> Unit, onExportSettings: () -> Unit,
     onImportSettings: () -> Unit, onAbout: () -> Unit, onCity: (String) -> Unit,
     onCategory: (String) -> Unit, onOnlyInterests: (Boolean) -> Unit,
     onNotifications: (Boolean) -> Unit, onSave: (String) -> Unit,
-    anchorLabel: String, cityQuery: String, radiusKm: Float, locationStatus: String, interests: Interests,
     onCityQuery: (String) -> Unit, onChooseCity: (String) -> Unit, onCurrentLocation: () -> Unit,
     onRadiusChange: (Float) -> Unit, onRadiusFinished: () -> Unit
 ) {
