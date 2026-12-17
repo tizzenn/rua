@@ -402,7 +402,7 @@ private fun RuaHome() {
 @Composable
 private fun FilterRow(label: String, options: List<String>, selected: String, onSelect: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 5.dp)) {
-        Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp))
+        Text(label, color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             options.forEach { option ->
                 FilterChip(selected = selected == option, onClick = { onSelect(option) }, label = { Text(option, fontSize = 13.sp, lineHeight = 18.sp) },
@@ -625,8 +625,8 @@ private fun SettingsDialog(
 private fun SettingsSection(title: String, description: String, content: @Composable ColumnScope.() -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF252525)), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-            Text(description, color = Muted, fontSize = 12.sp)
+            Text(title, color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            Text(description, color = Muted, fontSize = 14.sp, lineHeight = 21.sp)
             content()
         }
     }
