@@ -561,7 +561,30 @@ private fun SettingsDialog(
                             label = { Text("Dirección HTTPS de la agenda") },
                             placeholder = { Text("https://rua.tudominio.es") }, singleLine = true
                         )
-                        TextButton(onClick = { value = DEMO_URL }) { Text("PROBAR AGENDA DE EJEMPLO", color = Accent, fontSize = 11.sp) }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(onClick = { value = DEMO_URL }) {
+                                Text("PROBAR AGENDA DE EJEMPLO", color = Accent, fontSize = 11.sp)
+                            }
+                            Spacer(Modifier.weight(1f))
+                            IconButton(
+                                onClick = {
+                                    val url = value.trim()
+                                    if (url.startsWith("https://")) {
+                                        shareText(context, "Agenda de Rúa", url)
+                                    }
+                                },
+                                enabled = value.trim().startsWith("https://")
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_share),
+                                    contentDescription = "Compartir dirección de la agenda",
+                                    tint = if (value.trim().startsWith("https://")) Accent else Muted
+                                )
+                            }
+                        }
                     }
                     SettingsSection("FILTROS RÁPIDOS", "Limita la lista por municipio o categoría, además del radio geográfico.") {
                         FilterRow("MUNICIPIO DEL EVENTO", listOf("Todas") + cities, selectedCity, onCity)
