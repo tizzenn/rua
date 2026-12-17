@@ -18,13 +18,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.ConfirmationNumber
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -247,9 +241,9 @@ private fun RuaHome() {
         TopAppBar(
             title = { Column { Text("RÚA", fontWeight = FontWeight.Black, letterSpacing = 3.sp); Text("AGENDA ABIERTA", fontSize = 10.sp, color = Muted, letterSpacing = 2.sp) } },
             actions = {
-                IconButton(onClick = { shareText(context, "Agenda de Rúa", serverUrl) }, enabled = serverUrl.isNotBlank()) { Icon(Icons.Filled.Share, contentDescription = "Compartir agenda", tint = Muted) }
-                IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Filled.Settings, contentDescription = "Ajustes", tint = Color.White) }
-                IconButton(onClick = { refresh() }, enabled = !loading) { Icon(Icons.Filled.Refresh, contentDescription = "Actualizar agenda", tint = Accent) }
+                IconButton(onClick = { shareText(context, "Agenda de Rúa", serverUrl) }, enabled = serverUrl.isNotBlank()) { Icon(painterResource(R.drawable.ic_share), contentDescription = "Compartir agenda", tint = Muted) }
+                IconButton(onClick = { settingsOpen = true }) { Icon(painterResource(R.drawable.ic_settings), contentDescription = "Ajustes", tint = Color.White) }
+                IconButton(onClick = { refresh() }, enabled = !loading) { Icon(painterResource(R.drawable.ic_refresh), contentDescription = "Actualizar agenda", tint = Accent) }
             }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink, titleContentColor = Color.White)
         )
     }) { padding ->
@@ -466,10 +460,10 @@ private fun ActivityCard(activity: RuaActivity, starred: Boolean = false, agenda
             val dates = listOfNotNull(activity.announcedAt.takeIf { it.isNotBlank() }?.let { "Anuncio: $it" }, activity.registrationOpensAt.takeIf { it.isNotBlank() }?.let { "Preventa: $it" })
             if (dates.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(dates.joinToString(" · "), color = Muted, fontSize = 13.sp, lineHeight = 19.sp) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { shareActivity(context, activity, agendaUrl) }) { Icon(Icons.Filled.Share, contentDescription = "Compartir actividad", tint = Muted) }
-                IconButton(onClick = { addToCalendar(context, activity) }) { Icon(Icons.Filled.CalendarMonth, contentDescription = "Añadir al calendario", tint = Accent) }
-                if (activity.sourceUrl.startsWith("https://")) IconButton(onClick = { openUrl(context, activity.sourceUrl) }) { Icon(Icons.Filled.OpenInNew, contentDescription = "Abrir fuente", tint = Muted) }
-                if (activity.ticketUrl.startsWith("https://")) IconButton(onClick = { openUrl(context, activity.ticketUrl) }) { Icon(Icons.Filled.ConfirmationNumber, contentDescription = "Entradas", tint = Accent) }
+                IconButton(onClick = { shareActivity(context, activity, agendaUrl) }) { Icon(painterResource(R.drawable.ic_share), contentDescription = "Compartir actividad", tint = Muted) }
+                IconButton(onClick = { addToCalendar(context, activity) }) { Icon(painterResource(R.drawable.ic_calendar_month), contentDescription = "Añadir al calendario", tint = Accent) }
+                if (activity.sourceUrl.startsWith("https://")) IconButton(onClick = { openUrl(context, activity.sourceUrl) }) { Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = "Abrir fuente", tint = Muted) }
+                if (activity.ticketUrl.startsWith("https://")) IconButton(onClick = { openUrl(context, activity.ticketUrl) }) { Icon(painterResource(R.drawable.ic_confirmation_number), contentDescription = "Entradas", tint = Accent) }
             }
         }
     }
