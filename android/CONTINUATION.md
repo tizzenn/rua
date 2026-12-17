@@ -1,6 +1,19 @@
 # Continuación de Android — estado para Claude
 
 Fecha de referencia: 2026-12-17.
+
+## Trabajo de interfaz y preparación F-Droid en curso — 2026-12-17
+
+- PR #12 abierta como borrador: https://github.com/tizzenn/rua/pull/12 (rama `android/list-ui-polish-fdroid`).
+- Interfaz principal reorganizada como lista desplazable con tarjetas para «Hasta dónde voy», filtros e intereses; centro y radio también están disponibles en Ajustes.
+- Fichas: tipografía ampliada, título no repetido en la línea de entidades, categorías y estilos con salto de línea y acciones inferiores con iconos Material Design.
+- Icono adaptativo nuevo, rojo sobre negro, sin blanco y con el marcador ampliado. Se revisaron como referencia los iconos Material de Ananás y el diseño de alto contraste de Paqt.
+- Versión propuesta: 0.4.0 / versionCode 4. La release unsigned es el artefacto destinado a que F-Droid lo compile y firme; no es instalable directamente. GitHub Actions prepara también una copia de release firmada con la clave debug efímera del runner para probar el build optimizado en Android. Esa firma es solo de pruebas y no se distribuye.
+- CI de Android iniciado en la PR #12; comprobar el resultado del último commit antes de entregar APKs. La prueba de instalación/actualización en dispositivo real sigue siendo responsabilidad del usuario.
+- F-Droid aún no ha recibido una solicitud: antes hay que validar el APK release test-signed en un móvil, cerrar el tag 0.4.0, preparar capturas reales y metadatos definitivos, y abrir un Merge Request en el repositorio GitLab `fdroiddata`. No etiquetar ni declarar estable hasta completar esos pasos.
+
+---
+
 Repositorio: https://github.com/tizzenn/rua
 Rama integrada: `main`.
 PR de privacidad y configuración: [#11](https://github.com/tizzenn/rua/pull/11), fusionada.
