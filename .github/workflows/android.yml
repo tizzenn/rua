@@ -51,6 +51,22 @@ jobs:
       - name: Compilar APK de publicación (sin firmar)
         run: gradle -p android assembleRelease
 
+      - name: Firmar una copia de release con clave debug para pruebas de instalación
+        run: |
+          DEBUG_KEY="$HOME/.android/debug.keystore"
+          if [ ! -f "$DEBUG_KEY" ]; then
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -v -keystore "$DEBUG_KEY" -storepass android \\
+              -alias androiddebugkey -keypass android \\
+              -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          fi
+          APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          OUT="android/app/build/outputs/apk/release/app-release-debug-signed.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \\
+            --ks "$DEBUG_KEY" --ks-pass pass:android --key-pass pass:android \\
+            --out "$OUT" "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$OUT"
+
       - name: Publicar APKs de CI
         uses: actions/upload-artifact@v4
         with:
