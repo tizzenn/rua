@@ -16,6 +16,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -238,86 +246,134 @@ private fun RuaHome() {
         TopAppBar(
             title = { Column { Text("RÚA", fontWeight = FontWeight.Black, letterSpacing = 3.sp); Text("AGENDA ABIERTA", fontSize = 10.sp, color = Muted, letterSpacing = 2.sp) } },
             actions = {
-                TextButton(onClick = { shareText(context, "Agenda de Rúa", serverUrl) }, enabled = serverUrl.isNotBlank()) { Text("COMPARTIR", color = Muted, fontSize = 10.sp) }
-                IconButton(onClick = { settingsOpen = true }) { Text("⚙", fontSize = 22.sp) }
-                TextButton(onClick = { refresh() }, enabled = !loading) { Text(if (loading) "…" else "ACTUALIZAR", color = Accent) }
+                IconButton(onClick = { shareText(context, "Agenda de Rúa", serverUrl) }, enabled = serverUrl.isNotBlank()) { Icon(Icons.Filled.Share, contentDescription = "Compartir agenda", tint = Muted) }
+                IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Filled.Settings, contentDescription = "Ajustes", tint = Color.White) }
+                IconButton(onClick = { refresh() }, enabled = !loading) { Icon(Icons.Filled.Refresh, contentDescription = "Actualizar agenda", tint = Accent) }
             }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink, titleContentColor = Color.White)
         )
     }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(color = if (error == null && activities.isNotEmpty()) Color(0xFF214D38) else Color(0xFF4A3028), shape = RoundedCornerShape(50)) {
-                    Text(if (error == null && activities.isNotEmpty()) "  CONECTADO  " else "  ${if (error != null) "SIN CONEXIÓN" else "CONFIGURA EL SERVIDOR"}  ", modifier = Modifier.padding(vertical = 5.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.width(10.dp))
-                Text(lastUpdated?.let { "Actualizado $it" } ?: "", color = Muted, fontSize = 11.sp)
-                Spacer(Modifier.weight(1f))
-                Text("${visible.size} eventos", color = Muted, fontSize = 12.sp)
-            }
-            if (error != null) Text(error!!, color = Color(0xFFFF9D88), modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp), fontSize = 12.sp)
-            OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                placeholder = { Text("Buscar artistas, salas, actividades…", color = Muted) }, singleLine = true,
-                shape = RoundedCornerShape(12.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = Color.DarkGray))
-            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
-                Column(Modifier.padding(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("HASTA DÓNDE VOY", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 36.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(color = if (error == null && activities.isNotEmpty()) Color(0xFF214D38) else Color(0xFF4A3028), shape = RoundedCornerShape(50)) {
+                            Text(if (error == null && activities.isNotEmpty()) "  CONECTADO  " else "  ${if (error != null) "SIN CONEXIÓN" else "CONFIGURA EL SERVIDOR"}  ",
+                                modifier = Modifier.padding(vertical = 5.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Text(lastUpdated?.let { "Actualizado $it" } ?: "", color = Muted, fontSize = 13.sp)
                         Spacer(Modifier.weight(1f))
-                        Text(anchorLabel.ifBlank { "Sin centro" }, color = Muted, fontSize = 11.sp)
+                        Text("${visible.size} eventos", color = Muted, fontSize = 14.sp)
                     }
-                    Text(locationStatus, color = Muted, fontSize = 11.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { requestCurrentLocation() }) { Text("MI UBICACIÓN", color = Accent, fontSize = 10.sp) }
-                        if (cities.isNotEmpty()) {
-                            var cityMenu by remember { mutableStateOf(false) }
-                            Box {
-                                TextButton(onClick = { cityMenu = true }) { Text("CIUDADES DE LA AGENDA ▾", color = Accent, fontSize = 10.sp) }
-                                DropdownMenu(expanded = cityMenu, onDismissRequest = { cityMenu = false }) {
-                                    cities.forEach { place -> DropdownMenuItem(text = { Text(place) }, onClick = { cityMenu = false; chooseCity(place) }) }
+                    if (error != null) Text(error!!, color = Color(0xFFFF9D88), modifier = Modifier.fillMaxWidth(), fontSize = 14.sp)
+                    OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Buscar artistas, salas, actividades…", color = Muted) }, singleLine = true,
+                        shape = RoundedCornerShape(12.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = Color.DarkGray))
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("HASTA DÓNDE VOY", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Spacer(Modifier.weight(1f))
+                                Text(anchorLabel.ifBlank { "Sin centro" }, color = Muted, fontSize = 13.sp)
+                            }
+                            Text(locationStatus, color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { requestCurrentLocation() }) { Text("MI UBICACIÓN", color = Accent, fontSize = 12.sp) }
+                                if (cities.isNotEmpty()) {
+                                    var cityMenu by remember { mutableStateOf(false) }
+                                    Box {
+                                        TextButton(onClick = { cityMenu = true }) { Text("CIUDADES DE LA AGENDA ▾", color = Accent, fontSize = 12.sp) }
+                                        DropdownMenu(expanded = cityMenu, onDismissRequest = { cityMenu = false }) {
+                                            cities.forEach { place -> DropdownMenuItem(text = { Text(place) }, onClick = { cityMenu = false; chooseCity(place) }) }
+                                        }
+                                    }
                                 }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(value = cityQuery, onValueChange = { cityQuery = it }, modifier = Modifier.weight(1f),
+                                    label = { Text("Cualquier ciudad o municipio") }, singleLine = true)
+                                TextButton(onClick = { if (cityQuery.isNotBlank()) chooseCity(cityQuery.trim()) }) { Text("IR", color = Accent) }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Radio", color = Muted, fontSize = 14.sp)
+                                Spacer(Modifier.weight(1f))
+                                Text("${radiusKm.toInt()} km", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                            }
+                            Slider(value = radiusKm, onValueChange = { radiusKm = it }, onValueChangeFinished = { prefs.edit().putFloat("radius_km", radiusKm).apply() }, valueRange = 1f..250f, steps = 48)
+                        }
+                    }
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("FILTROS", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            FilterRow("MUNICIPIO", listOf("Todas") + cities, filterCity) { filterCity = it; prefs.edit().putString("filter_city", it).apply() }
+                            FilterRow("CATEGORÍA", listOf("Todas") + categories, filterCategory) { filterCategory = it; prefs.edit().putString("filter_category", it).apply() }
+                        }
+                    }
+                    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("INTERESES", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                    Text("${interests.musicStyles.size} estilos · ${interests.followedArtists.size} artistas y grupos", color = Muted, fontSize = 13.sp)
+                                }
+                                Switch(checked = onlyInterests, onCheckedChange = { onlyInterests = it; prefs.edit().putBoolean("only_interests", it).apply() })
+                            }
+                            val selectedStyleLabels = MusicStyles.all.filter { it.id in interests.musicStyles }.map { it.label }
+                            if (selectedStyleLabels.isNotEmpty()) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    selectedStyleLabels.forEach { label ->
+                                        Surface(color = Accent.copy(alpha = 0.18f), shape = RoundedCornerShape(50)) {
+                                            Text(label, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                                        }
+                                    }
+                                }
+                            }
+                            if (interests.followedArtists.isNotEmpty()) {
+                                Text(interests.followedArtists.sorted().joinToString(" · "), color = Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                            TextButton(onClick = { interestsOpen = true }, modifier = Modifier.align(Alignment.End)) {
+                                Text("EDITAR ESTILOS Y ARTISTAS", color = Accent, fontSize = 12.sp)
                             }
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(value = cityQuery, onValueChange = { cityQuery = it }, modifier = Modifier.weight(1f),
-                            label = { Text("Cualquier ciudad o municipio") }, singleLine = true)
-                        TextButton(onClick = { if (cityQuery.isNotBlank()) chooseCity(cityQuery.trim()) }) { Text("IR", color = Accent) }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Radio", color = Muted, fontSize = 12.sp)
-                        Spacer(Modifier.weight(1f))
-                        Text("${radiusKm.toInt()} km", color = Color.White, fontWeight = FontWeight.Bold)
-                    }
-                    Slider(value = radiusKm, onValueChange = { radiusKm = it }, onValueChangeFinished = { prefs.edit().putFloat("radius_km", radiusKm).apply() }, valueRange = 1f..250f, steps = 48)
+                    HorizontalDivider(color = Color(0xFF333333))
                 }
             }
-            TextButton(onClick = { settingsOpen = true }, modifier = Modifier.align(Alignment.End).padding(end = 16.dp)) { Text("FILTROS, INTERESES Y AVISOS · AJUSTES", color = Accent, fontSize = 10.sp) }
-
-            HorizontalDivider(color = Color(0xFF333333))
             if (!loading && visible.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(28.dp)) {
-                        Text(if (error != null) "No se pudo cargar la agenda" else "Todavía no hay actividades", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(8.dp))
-                        Text(if (error != null) "Comprueba la dirección del servidor y vuelve a intentarlo." else "Cuando las fuentes publiquen actividades verificadas, aparecerán aquí.", color = Muted)
-                        Spacer(Modifier.height(18.dp))
-                        TextButton(onClick = { if (error != null) settingsOpen = true else refresh() }) { Text(if (error != null) "CONFIGURAR SERVIDOR" else "RECARGAR", color = Accent) }
+                item {
+                    Box(Modifier.fillMaxWidth().heightIn(min = 220.dp), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(28.dp)) {
+                            Text(if (error != null) "No se pudo cargar la agenda" else "Todavía no hay actividades", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.height(8.dp))
+                            Text(if (error != null) "Comprueba la dirección del servidor y vuelve a intentarlo." else "Cuando las fuentes publiquen actividades verificadas, aparecerán aquí.",
+                                color = Muted, fontSize = 15.sp, lineHeight = 23.sp)
+                            Spacer(Modifier.height(18.dp))
+                            TextButton(onClick = { if (error != null) settingsOpen = true else refresh() }) { Text(if (error != null) "CONFIGURAR SERVIDOR" else "RECARGAR", color = Accent) }
+                        }
                     }
                 }
             } else {
-                LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(visible, key = { it.id.ifBlank { it.title + it.startsAt } }) { ActivityCard(it, !interests.isEmpty && interests.matches(it), serverUrl, anchor) }
+                items(visible, key = { it.id.ifBlank { it.title + it.startsAt } }) {
+                    ActivityCard(it, !interests.isEmpty && interests.matches(it), serverUrl, anchor)
                 }
             }
         }
     }
 
     if (interestsOpen) InterestsDialog(interests,
-        onDismiss = { interestsOpen = false; settingsOpen = true },
-        onSave = { saveInterests(it); interestsOpen = false; settingsOpen = true })
+        onDismiss = { interestsOpen = false },
+        onSave = { saveInterests(it); interestsOpen = false })
 
     if (settingsOpen) SettingsDialog(serverUrl, notifications, filterCity, filterCategory, cities, categories, onlyInterests, backupStatus,
+        anchorLabel, cityQuery, radiusKm, locationStatus, interests,
         onDismiss = { settingsOpen = false }, onEditInterests = { settingsOpen = false; interestsOpen = true },
+        onCityQuery = { cityQuery = it }, onChooseCity = { if (it.isNotBlank()) chooseCity(it.trim()) },
+        onCurrentLocation = { requestCurrentLocation() }, onRadiusChange = { radiusKm = it },
+        onRadiusFinished = { prefs.edit().putFloat("radius_km", radiusKm).apply() },
         onExportSettings = { backupStatus = null; exportSettingsLauncher.launch("rua-ajustes.json") },
         onImportSettings = { backupStatus = null; importSettingsLauncher.launch(arrayOf("application/json", "text/json", "text/plain")) },
         onAbout = { aboutOpen = true }, onCity = { filterCity = it; prefs.edit().putString("filter_city", it).apply() },
@@ -349,7 +405,7 @@ private fun FilterRow(label: String, options: List<String>, selected: String, on
         Text(label, color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 3.dp))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             options.forEach { option ->
-                FilterChip(selected = selected == option, onClick = { onSelect(option) }, label = { Text(option, fontSize = 11.sp) },
+                FilterChip(selected = selected == option, onClick = { onSelect(option) }, label = { Text(option, fontSize = 13.sp, lineHeight = 18.sp) },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Accent, selectedLabelColor = Color.White))
             }
         }
@@ -380,35 +436,38 @@ private fun ActivityCard(activity: RuaActivity, starred: Boolean = false, agenda
         Column(Modifier.padding(15.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (starred) Text("★ ", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Black)
-                Text(date, color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                Text(date, color = Accent, fontSize = 14.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                 Spacer(Modifier.weight(1f))
                 Text(status, color = if (activity.status == "scheduled") Color(0xFF8DD6A8) else Color(0xFFFFC08A), fontSize = 9.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(4.dp))
-            Text(verification, color = Muted, fontSize = 9.sp, letterSpacing = 0.8.sp)
+            Text(verification, color = Muted, fontSize = 12.sp, letterSpacing = 0.8.sp, lineHeight = 18.sp)
             Spacer(Modifier.height(8.dp))
-            Text(activity.title, fontSize = 19.sp, fontWeight = FontWeight.Bold, lineHeight = 23.sp)
-            if (activity.entities.isNotEmpty()) Text(activity.entities.joinToString(" · "), color = Color(0xFFFFB19F), fontSize = 13.sp)
+            Text(activity.title, fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 29.sp)
+            val visibleEntities = activity.entities.filterNot { it.equals(activity.title, ignoreCase = true) }.distinctBy { it.lowercase(Locale.ROOT) }
+            if (visibleEntities.isNotEmpty()) Text(visibleEntities.joinToString(" · "), color = Color(0xFFFFB19F), fontSize = 16.sp, lineHeight = 23.sp)
             Spacer(Modifier.height(5.dp))
-            Text(listOf(activity.municipality, activity.venue).filter { it.isNotBlank() }.joinToString(" · "), color = Muted, fontSize = 12.sp)
+            Text(listOf(activity.municipality, activity.venue).filter { it.isNotBlank() }.joinToString(" · "), color = Muted, fontSize = 15.sp, lineHeight = 22.sp)
             if (anchor != null) {
                 val km = Geo.distanceKm(activity.latitude, activity.longitude, anchor.latitude, anchor.longitude)
-                Text(km?.let { "${it.toInt()} km desde ${anchor.label}" } ?: "Distancia no disponible", color = Muted, fontSize = 10.sp)
+                Text(km?.let { "${it.toInt()} km desde ${anchor.label}" } ?: "Distancia no disponible", color = Muted, fontSize = 13.sp, lineHeight = 20.sp)
             }
             if (activity.categories.isNotEmpty()) {
                 Spacer(Modifier.height(9.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { activity.categories.take(3).forEach { AssistChip(onClick = {}, label = { Text(it, fontSize = 10.sp) }, enabled = false) } }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    activity.categories.take(5).forEach { category -> AssistChip(onClick = {}, label = { Text(category, fontSize = 13.sp, lineHeight = 18.sp) }, enabled = false) }
+                }
             }
             if (activity.description.isNotBlank()) {
-                Spacer(Modifier.height(7.dp)); Text(activity.description, color = Color(0xFFCCCCCC), fontSize = 12.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(9.dp)); Text(activity.description, color = Color(0xFFCCCCCC), fontSize = 15.sp, lineHeight = 24.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
             }
             val dates = listOfNotNull(activity.announcedAt.takeIf { it.isNotBlank() }?.let { "Anuncio: $it" }, activity.registrationOpensAt.takeIf { it.isNotBlank() }?.let { "Preventa: $it" })
-            if (dates.isNotEmpty()) { Spacer(Modifier.height(7.dp)); Text(dates.joinToString(" · "), color = Muted, fontSize = 10.sp) }
+            if (dates.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(dates.joinToString(" · "), color = Muted, fontSize = 13.sp, lineHeight = 19.sp) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { shareActivity(context, activity, agendaUrl) }) { Text("COMPARTIR", color = Muted, fontSize = 10.sp) }
-                TextButton(onClick = { addToCalendar(context, activity) }) { Text("CALENDARIO +", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
-                if (activity.sourceUrl.startsWith("https://")) TextButton(onClick = { openUrl(context, activity.sourceUrl) }) { Text("FUENTE ↗", color = Muted, fontSize = 10.sp) }
-                if (activity.ticketUrl.startsWith("https://")) TextButton(onClick = { openUrl(context, activity.ticketUrl) }) { Text("ENTRADAS ↗", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                IconButton(onClick = { shareActivity(context, activity, agendaUrl) }) { Icon(Icons.Filled.Share, contentDescription = "Compartir actividad", tint = Muted) }
+                IconButton(onClick = { addToCalendar(context, activity) }) { Icon(Icons.Filled.CalendarMonth, contentDescription = "Añadir al calendario", tint = Accent) }
+                if (activity.sourceUrl.startsWith("https://")) IconButton(onClick = { openUrl(context, activity.sourceUrl) }) { Icon(Icons.Filled.OpenInNew, contentDescription = "Abrir fuente", tint = Muted) }
+                if (activity.ticketUrl.startsWith("https://")) IconButton(onClick = { openUrl(context, activity.ticketUrl) }) { Icon(Icons.Filled.ConfirmationNumber, contentDescription = "Entradas", tint = Accent) }
             }
         }
     }
@@ -460,12 +519,15 @@ private fun SettingsDialog(
     onDismiss: () -> Unit, onEditInterests: () -> Unit, onExportSettings: () -> Unit,
     onImportSettings: () -> Unit, onAbout: () -> Unit, onCity: (String) -> Unit,
     onCategory: (String) -> Unit, onOnlyInterests: (Boolean) -> Unit,
-    onNotifications: (Boolean) -> Unit, onSave: (String) -> Unit
+    onNotifications: (Boolean) -> Unit, onSave: (String) -> Unit,
+    anchorLabel: String, cityQuery: String, radiusKm: Float, locationStatus: String, interests: Interests,
+    onCityQuery: (String) -> Unit, onChooseCity: (String) -> Unit, onCurrentLocation: () -> Unit,
+    onRadiusChange: (Float) -> Unit, onRadiusFinished: () -> Unit
 ) {
     var value by remember(current) { mutableStateOf(current) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
-            modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.94f),
+            modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.90f),
             shape = RoundedCornerShape(22.dp), color = SurfaceDark
         ) {
             Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp)) {
@@ -478,6 +540,24 @@ private fun SettingsDialog(
                 }
                 HorizontalDivider(color = Color(0xFF393939))
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    SettingsSection("HASTA DÓNDE VOY", "Define el centro geográfico y la distancia máxima de los eventos.") {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(anchorLabel.ifBlank { "Sin centro definido" }, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            TextButton(onClick = onCurrentLocation) { Text("MI UBICACIÓN", color = Accent, fontSize = 12.sp) }
+                        }
+                        Text(locationStatus, color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OutlinedTextField(value = cityQuery, onValueChange = onCityQuery, modifier = Modifier.weight(1f),
+                                label = { Text("Ciudad o municipio") }, singleLine = true)
+                            TextButton(onClick = { onChooseCity(cityQuery) }) { Text("IR", color = Accent) }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Radio máximo", color = Muted, fontSize = 14.sp)
+                            Spacer(Modifier.weight(1f))
+                            Text("${radiusKm.toInt()} km", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        }
+                        Slider(value = radiusKm, onValueChange = onRadiusChange, onValueChangeFinished = onRadiusFinished, valueRange = 1f..250f, steps = 48)
+                    }
                     SettingsSection("TU AGENDA", "Elige qué agenda consultar. La dirección se guarda solo en este dispositivo.") {
                         OutlinedTextField(
                             value = value, onValueChange = { value = it }, modifier = Modifier.fillMaxWidth(),
@@ -491,8 +571,15 @@ private fun SettingsDialog(
                         FilterRow("CATEGORÍA", listOf("Todas") + categories, selectedCategory, onCategory)
                     }
                     SettingsSection("TUS INTERESES", "Estilos musicales y artistas o grupos que quieres seguir.") {
+                        val selectedLabels = MusicStyles.all.filter { it.id in interests.musicStyles }.map { it.label }
+                        if (selectedLabels.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            selectedLabels.forEach { label -> Surface(color = Accent.copy(alpha = 0.18f), shape = RoundedCornerShape(50)) {
+                                Text(label, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                            } }
+                        }
+                        Text("${interests.followedArtists.size} artistas y grupos guardados", color = Muted, fontSize = 13.sp)
                         TextButton(onClick = onEditInterests, modifier = Modifier.fillMaxWidth()) {
-                            Text("EDITAR FAVORITOS Y AYUNTAMIENTOS  →", color = Accent)
+                            Text("EDITAR ESTILOS Y ARTISTAS", color = Accent)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -525,7 +612,7 @@ private fun SettingsDialog(
                     }
                 }
                 HorizontalDivider(color = Color(0xFF393939))
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDismiss) { Text("CANCELAR", color = Muted) }
                     Button(onClick = { onSave(value) }, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("GUARDAR AGENDA") }
                 }
@@ -602,21 +689,17 @@ private fun InterestsDialog(
                 HorizontalDivider(color = Color(0xFF393939))
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     SettingsSection("ESTILOS MUSICALES", "Combina todas las etiquetas que quieras. Rúa buscará coincidencias en los datos publicados de cada actividad.") {
-                        MusicStyles.all.chunked(2).forEach { pair ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                pair.forEach { style ->
-                                    FilterChip(
-                                        selected = style.id in styles,
-                                        onClick = { styles = if (style.id in styles) styles - style.id else styles + style.id },
-                                        label = { Text(style.label, fontSize = 11.sp) },
-                                        modifier = Modifier.weight(1f),
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor = Accent.copy(alpha = 0.22f),
-                                            selectedLabelColor = Color.White
-                                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MusicStyles.all.forEach { style ->
+                                FilterChip(
+                                    selected = style.id in styles,
+                                    onClick = { styles = if (style.id in styles) styles - style.id else styles + style.id },
+                                    label = { Text(style.label, fontSize = 13.sp, lineHeight = 18.sp) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = Accent.copy(alpha = 0.22f),
+                                        selectedLabelColor = Color.White
                                     )
-                                }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                )
                             }
                         }
                         Text("${styles.size} estilos seleccionados", color = Muted, fontSize = 11.sp)
@@ -657,7 +740,7 @@ private fun InterestsDialog(
                     Text("El radio y el centro geográfico determinan la distancia. No necesitas mantener una segunda lista de ayuntamientos favoritos.", color = Muted, fontSize = 11.sp)
                 }
                 HorizontalDivider(color = Color(0xFF393939))
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { styles = emptySet(); artists = emptyList(); editingArtist = null; artistDraft = "" }) { Text("LIMPIAR TODO", color = Muted) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TextButton(onClick = onDismiss) { Text("CANCELAR", color = Muted) }
