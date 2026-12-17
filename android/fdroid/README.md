@@ -6,7 +6,7 @@ Este directorio contiene material de preparación. **No significa que Rúa esté
 
 - Application ID: es.rua.app
 - Nombre: Rúa
-- Versión de desarrollo actual: 0.3.0 (no declarar todavía como versión final de F-Droid)
+- Versión de desarrollo prevista en esta rama: 0.4.0 (versionCode 4; aún no es lanzamiento F-Droid) (no declarar todavía como versión final de F-Droid)
 - Licencia del repositorio: GNU AGPL v3 (confirmar que todos los recursos y componentes de Android quedan cubiertos y conservar los avisos).
 - Código: https://github.com/tizzenn/rua
 - Incidencias: https://github.com/tizzenn/rua/issues
@@ -26,6 +26,10 @@ La receta de fdroiddata debe construir desde el código fuente, no descargar el 
 - commit: SHA completo de un commit/tag de lanzamiento, nunca una rama móvil.
 
 La plantilla metadata.yml.example es orientativa. Sustituir todos los marcadores por los valores de la versión final y validar con fdroid lint antes de enviar el MR a fdroiddata.
+
+## APK de CI para pruebas
+
+El artefacto `app-release-unsigned.apk` se mantiene para validar la salida que compilaría F-Droid. GitHub Actions genera además `app-release-debug-signed.apk`, firmado con la clave debug efímera del runner, exclusivamente para instalar y probar el comportamiento de release. Esa firma NO sirve para distribuir ni actualizar instalaciones finales y no se debe enviar a F-Droid.
 
 ## Requisitos antes de solicitar inclusión
 
