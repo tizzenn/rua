@@ -12,6 +12,10 @@ Este directorio contiene material de preparación. **No significa que Rúa esté
 - Incidencias: https://github.com/tizzenn/rua/issues
 - Subproyecto Android: android/
 
+## Metadatos de la ficha upstream
+
+Ya se han añadido descripciones y changelog en `fastlane/metadata/android/en-US/` y `fastlane/metadata/android/es-ES/`, además del icono PNG rojo/negro en la ruta inglesa. Faltan capturas de pantalla reales de la versión final: no se deben sustituir por mockups ni capturas de una build antigua. Tras validar el APK en un dispositivo, añadir al menos dos capturas de la lista y de Ajustes.
+
 ## Construcción prevista
 
 El proyecto usa Gradle Kotlin DSL, Android Gradle Plugin 8.7.3, Gradle 8.9, Kotlin 2.0.21, JDK 17 y Android SDK Platform 35. El módulo Android es android/app.
