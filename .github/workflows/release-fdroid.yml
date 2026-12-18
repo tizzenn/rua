@@ -1,0 +1,109 @@
+name: Publicar Rúa en F-Droid
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-fdroid
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v7
+
+      - name: Configurar JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurar Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Instalar build-tools para fdroidserver
+        run: sdkmanager "build-tools;35.0.0"
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.9"
+
+      - name: Restaurar clave de firma de Rúa
+        env:
+          RUA_KEYSTORE_B64: ${{ secrets.RUA_KEYSTORE_B64 }}
+        run: |
+          test -n "$RUA_KEYSTORE_B64" || { echo "Falta RUA_KEYSTORE_B64" >&2; exit 1; }
+          echo "$RUA_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/rua-release.p12"
+
+      - name: Compilar APK de publicación firmado
+        env:
+          RUA_KEYSTORE: ${{ runner.temp }}/rua-release.p12
+          RUA_KEYSTORE_PASS: ${{ secrets.RUA_KEYSTORE_PASS }}
+          RUA_KEY_ALIAS: ${{ secrets.RUA_KEY_ALIAS }}
+          RUA_KEY_PASS: ${{ secrets.RUA_KEY_PASS }}
+        working-directory: android
+        run: gradle :app:assembleRelease --no-daemon
+
+      - name: Crear release de GitHub con APK firmado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "rua-$GITHUB_REF_NAME.apk"
+          gh release create "$GITHUB_REF_NAME" "rua-$GITHUB_REF_NAME.apk" \
+            --title "Rúa $GITHUB_REF_NAME" --generate-notes
+
+      - name: Descargar repositorio F-Droid propio
+        uses: actions/checkout@v7
+        with:
+          repository: tizzenn/fdroid
+          ssh-key: ${{ secrets.FDROID_DEPLOY_KEY }}
+          path: fdroid
+
+      - name: Instalar fdroidserver
+        run: pipx install fdroidserver
+
+      - name: Actualizar índice y publicar
+        env:
+          FDROID_KEYSTORE_B64: ${{ secrets.FDROID_KEYSTORE_B64 }}
+          FDROID_KEYSTORE_PASS: ${{ secrets.FDROID_KEYSTORE_PASS }}
+        run: |
+          set -euo pipefail
+          cd fdroid
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for intento in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            echo "$FDROID_KEYSTORE_B64" | base64 -d > keystore.p12
+            cat > config.yml <<EOF
+          repo_url: https://tizzenn.github.io/fdroid/repo
+          repo_name: Repositorio de tizzenn
+          repo_description: Apps publicadas por tizzenn
+          archive_older: 0
+          repo_keyalias: repokey
+          keystore: keystore.p12
+          keystorepass: $FDROID_KEYSTORE_PASS
+          keypass: $FDROID_KEYSTORE_PASS
+          EOF
+            mkdir -p repo
+            cp ../android/app/build/outputs/apk/release/app-release.apk "repo/rua-$GITHUB_REF_NAME.apk"
+            fdroid update --create-metadata --pretty
+            rm -f config.yml keystore.p12
+            git add -A
+            git commit -m "Publicar Rúa $GITHUB_REF_NAME" || true
+            if git push; then
+              echo "Rúa publicada en el intento $intento"
+              exit 0
+            fi
+            echo "Push rechazado (intento $intento); reintentando..."
+            sleep $(( (RANDOM % 8) + 2 ))
+          done
+          echo "No se pudo publicar tras varios intentos" >&2
+          exit 1
