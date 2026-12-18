@@ -4,12 +4,17 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:scaleX="1.12" android:scaleY="1.12" android:pivotX="54" android:pivotY="54">
+    <!-- Margen amplio alrededor del símbolo; el fondo negro lo aporta el adaptive icon. -->
+    <group android:scaleX="0.76" android:scaleY="0.76" android:pivotX="54" android:pivotY="54">
+        <!-- Símbolo inspirado en mix_external_on: mezcla de canales y salida externa. -->
         <path
             android:fillColor="#E53935"
-            android:pathData="M54,9C37.845,9 24.75,22.095 24.75,38.25c0,21.9375 29.25,60.75 29.25,60.75s29.25,-38.8125 29.25,-60.75C83.25,22.095 70.155,9 54,9z" />
+            android:pathData="M18,31h30l12,-12h24v10H64L52,41H18zM18,48h25l12,10H78v10H52L40,58H18zM18,65h18l12,12h20v10H44L32,75H18z" />
+        <path
+            android:fillColor="#E53935"
+            android:pathData="M65,14h25v25H80V31.07L63.54,47.54l-7.08,-7.08L72.93,24H65z" />
         <path
             android:fillColor="#111111"
-            android:pathData="M54,24.75a13.5,13.5 0,1 0,0 27a13.5,13.5 0,0 0,0 -27z" />
+            android:pathData="M23,36h22v5H23zM23,53h17v5H23zM23,70h11v5H23z" />
     </group>
 </vector>
