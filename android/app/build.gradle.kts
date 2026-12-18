@@ -33,8 +33,8 @@ android {
                 storeType = "PKCS12"
                 val password = System.getenv("RUA_KEYSTORE_PASS")
                 storePassword = password
-                keyPassword = System.getenv("RUA_KEY_PASS") ?: password
-                keyAlias = System.getenv("RUA_KEY_ALIAS") ?: "rua"
+                keyPassword = System.getenv("RUA_KEY_PASS")?.takeIf { it.isNotBlank() } ?: password
+                keyAlias = System.getenv("RUA_KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "rua"
             }
         }
     }
