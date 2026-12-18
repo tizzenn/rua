@@ -1,9 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
-    <path android:fillColor="#111111" android:pathData="M0,0h48v48h-48z" />
-    <group android:scaleX="0.76" android:scaleY="0.76" android:pivotX="24" android:pivotY="24">
-        <path android:fillColor="#E53935" android:pathData="M8,14h13l5,-5h11v5H28l-5,5H8zM8,22h11l5,5h13v5H22l-5,-5H8zM8,30h8l5,5h9v5H19l-5,-5H8z" />
-        <path android:fillColor="#E53935" android:pathData="M29,7h12v12h-5v-3.46l-8.3,8.3 -3.54,-3.54 8.3,-8.3H29z" />
-        <path android:fillColor="#111111" android:pathData="M10,16h9v2h-9zM10,24h7v2h-7zM10,32h4v2h-4z" />
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#111111" android:pathData="M0,0h24v24h-24z" />
+    <group android:scaleX="0.72" android:scaleY="0.72" android:pivotX="12" android:pivotY="12">
+        <path android:fillColor="#E53935" android:pathData="M4.6,6.7q-0.35,-0.375 -0.475,-0.85t-0.125,-0.975q0,-1.2 0.825,-2.037t2.025,-0.838q1.2,0 2.025,0.838t0.825,2.037q0,0.5 -0.125,0.975t-0.475,0.85H4.6ZM9.9,22q-1.6,0 -2.737,-1.125T6.025,18.125h-0.85l-1,-10.4h5.35l-1,10.4h-1q0,0.975 0.7,1.675t1.675,0.7q0.975,0 1.663,-0.7t0.687,-1.675v-12.25q0,-1.625 1.125,-2.75t2.75,-1.125q1.625,0 2.75,1.125t1.125,2.75v16.125h-1.5v-16.125q0,-0.975 -0.7,-1.675t-1.675,-0.7q-0.975,0 -1.675,0.7t-0.7,1.675v12.25q0,1.625 -1.125,2.75T9.9,22Z" />
     </group>
 </vector>
