@@ -26,6 +26,37 @@ class SettingsBackupTest {
         .put("music_styles", org.json.JSONArray(listOf("rap_hiphop", "rock")))
         .put("only_interests", true)
 
+    @Test fun importsFavoritesListWithoutChangingOtherSettings() {
+        val json = JSONObject().put("format", "es.rua.favorites").put("version", 1)
+            .put("artists", org.json.JSONArray(listOf("  Cris Brawler ", "Kaze", "cris brawler", "Hijos de la Ruina")))
+        val result = RuaSettingsBackup.parse(json.toString())
+        assertTrue(result.favoritesOnly)
+        assertTrue(result.preserveServerUrl)
+        assertFalse(result.includesNotifications)
+        assertEquals(setOf("Cris Brawler", "Kaze", "Hijos de la Ruina"), result.followedArtists)
+        assertTrue(result.musicStyles.isEmpty())
+    }
+
+    @Test fun exportsFavoritesInPortableFormat() {
+        val exported = JSONObject(RuaSettingsBackup.exportFavorites(setOf("Kaze", "Hard GZ")))
+        assertEquals("es.rua.favorites", exported.getString("format"))
+        assertEquals(1, exported.getInt("version"))
+        assertEquals(setOf("Hard GZ", "Kaze"), (0 until exported.getJSONArray("artists").length())
+            .map { exported.getJSONArray("artists").getString(it) }.toSet())
+    }
+
+    @Test fun rejectsInvalidFavoritesFiles() {
+        val wrongVersion = JSONObject().put("format", "es.rua.favorites").put("version", 2)
+            .put("artists", org.json.JSONArray(listOf("Kaze")))
+        assertThrows(IllegalArgumentException::class.java) { RuaSettingsBackup.parse(wrongVersion.toString()) }
+        val blankName = JSONObject().put("format", "es.rua.favorites").put("version", 1)
+            .put("artists", org.json.JSONArray(listOf(" ")))
+        assertThrows(IllegalArgumentException::class.java) { RuaSettingsBackup.parse(blankName.toString()) }
+        val nonString = JSONObject().put("format", "es.rua.favorites").put("version", 1)
+            .put("artists", org.json.JSONArray().put(42))
+        assertThrows(IllegalArgumentException::class.java) { RuaSettingsBackup.parse(nonString.toString()) }
+    }
+
     @Test fun importsAllPortableSettings() {
         val result = RuaSettingsBackup.parse(backup(validSettings()))
         assertEquals("https://example.org", result.serverUrl)
