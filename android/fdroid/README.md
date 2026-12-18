@@ -6,11 +6,15 @@ Este directorio contiene material de preparación. **No significa que Rúa esté
 
 - Application ID: es.rua.app
 - Nombre: Rúa
-- Versión de desarrollo actual: 0.3.0 (no declarar todavía como versión final de F-Droid)
+- Versión de desarrollo prevista en esta rama: 0.4.0 (versionCode 4; aún no es lanzamiento F-Droid) (no declarar todavía como versión final de F-Droid)
 - Licencia del repositorio: GNU AGPL v3 (confirmar que todos los recursos y componentes de Android quedan cubiertos y conservar los avisos).
 - Código: https://github.com/tizzenn/rua
 - Incidencias: https://github.com/tizzenn/rua/issues
 - Subproyecto Android: android/
+
+## Metadatos de la ficha upstream
+
+Ya se han añadido descripciones y changelog en `fastlane/metadata/android/en-US/` y `fastlane/metadata/android/es-ES/`, además del icono PNG rojo/negro en la ruta inglesa. Faltan capturas de pantalla reales de la versión final: no se deben sustituir por mockups ni capturas de una build antigua. Tras validar el APK en un dispositivo, añadir al menos dos capturas de la lista y de Ajustes.
 
 ## Construcción prevista
 
@@ -26,6 +30,10 @@ La receta de fdroiddata debe construir desde el código fuente, no descargar el 
 - commit: SHA completo de un commit/tag de lanzamiento, nunca una rama móvil.
 
 La plantilla metadata.yml.example es orientativa. Sustituir todos los marcadores por los valores de la versión final y validar con fdroid lint antes de enviar el MR a fdroiddata.
+
+## APK de CI para pruebas
+
+El artefacto `app-release-unsigned.apk` se mantiene para validar la salida que compilaría F-Droid. GitHub Actions genera además `app-release-debug-signed.apk`, firmado con la clave debug efímera del runner, exclusivamente para instalar y probar el comportamiento de release. Esa firma NO sirve para distribuir ni actualizar instalaciones finales y no se debe enviar a F-Droid.
 
 ## Requisitos antes de solicitar inclusión
 
@@ -81,3 +89,37 @@ Referencias oficiales:
 - https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/
 - https://f-droid.org/docs/Build_Metadata_Reference/
 - https://f-droid.org/docs/Reproducible_Builds/
+
+
+## Publicación automática en el repositorio personal
+
+El workflow `.github/workflows/release-fdroid.yml` publica al crear un tag `v*`.
+Compila `android/app:assembleRelease`, crea una GitHub Release y actualiza
+el índice del repositorio personal `tizzenn/fdroid`. No usa la firma debug
+de CI.
+
+Antes de crear el primer tag, configura estos secretos en
+**Settings → Secrets and variables → Actions** del repositorio `tizzenn/rua`:
+
+- `RUA_KEYSTORE_B64`: keystore PKCS12 de firma propia, codificado en Base64.
+- `RUA_KEYSTORE_PASS`: contraseña del almacén.
+- `RUA_KEY_ALIAS`: alias de la clave (opcional; por defecto `rua`).
+- `RUA_KEY_PASS`: contraseña de la clave (opcional; por defecto la del almacén).
+- `FDROID_DEPLOY_KEY`: clave privada SSH con acceso de escritura al repositorio `tizzenn/fdroid`.
+- `FDROID_KEYSTORE_B64` y `FDROID_KEYSTORE_PASS`: keystore y contraseña del índice F-Droid personal; deben ser los mismos que ya usan Lembra y Bote.
+
+Genera una clave exclusiva de Rúa en una máquina segura con JDK 17:
+
+```bash
+keytool -genkeypair -v -keystore rua-release.p12 -storetype PKCS12 \
+  -alias rua -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 rua-release.p12
+```
+
+Guarda el resultado Base64 como secreto `RUA_KEYSTORE_B64` y conserva
+una copia segura del archivo y sus contraseñas fuera de GitHub. La clave
+de firma de Rúa no debe compartirse con Lembra ni Bote.
+
+No crees el tag de publicación hasta haber probado la APK en un dispositivo
+real y confirmado que todos los secretos están configurados. La primera
+publicación fija la identidad de firma para todas las actualizaciones futuras.

@@ -7,7 +7,7 @@
     <application
         android:allowBackup="false"
         android:label="Rúa"
-        android:icon="@drawable/ic_rua"
+        android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Rua"
         android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true">

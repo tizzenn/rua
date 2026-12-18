@@ -29,12 +29,14 @@ data class ImportedRuaSettings(
     val onlyInterests: Boolean,
     val preserveServerUrl: Boolean = false,
     val includesNotifications: Boolean = true,
-    val migrationNotice: String? = null
+    val migrationNotice: String? = null,
+    val favoritesOnly: Boolean = false
 )
 
 object RuaSettingsBackup {
     private const val VERSION = 3
     private const val PRIVATE_INSTANCE_FORMAT = "es.rua.private-instance"
+    private const val FAVORITES_FORMAT = "es.rua.favorites"
 
     fun export(prefs: SharedPreferences): String {
         val json = JSONObject()
@@ -60,10 +62,17 @@ object RuaSettingsBackup {
         return json.toString(2)
     }
 
+    fun exportFavorites(artists: Set<String>): String = JSONObject()
+        .put("format", FAVORITES_FORMAT)
+        .put("version", 1)
+        .put("artists", JSONArray(artists.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase(java.util.Locale.ROOT) }.sorted()))
+        .toString(2)
+
     /** Parseo y validación completos antes de tocar SharedPreferences. */
     fun parse(source: String): ImportedRuaSettings {
         require(source.length <= 1_000_000) { "El archivo de ajustes es demasiado grande." }
         val root = JSONObject(source)
+        if (root.optString("format") == FAVORITES_FORMAT) return parseFavorites(root)
         if (root.optString("format") == PRIVATE_INSTANCE_FORMAT) return parsePrivateInstance(root)
         require(root.optString("format") == "es.rua.settings") { "Este archivo no es una copia de ajustes de Rúa." }
         val version = root.optInt("version", -1)
@@ -116,6 +125,39 @@ object RuaSettingsBackup {
         )
     }
 
+
+    private fun parseFavorites(root: JSONObject): ImportedRuaSettings {
+        require(root.optInt("version", -1) == 1) { "Versión de lista de favoritos no compatible." }
+        val raw = root.optJSONArray("artists") ?: throw IllegalArgumentException("La lista no contiene el campo de artistas.")
+        require(raw.length() <= 500) { "La lista contiene demasiados artistas (máximo 500)." }
+        val names = (0 until raw.length()).map { index ->
+            val value = raw.opt(index)
+            require(value is String) { "Todos los favoritos deben ser nombres de texto." }
+            value.trim().also {
+                require(it.isNotEmpty() && it.length <= 200) { "Hay un nombre vacío o demasiado largo en la lista." }
+            }
+        }.distinctBy { it.lowercase(java.util.Locale.ROOT) }.toSet()
+        return ImportedRuaSettings(
+            serverUrl = "",
+            notifications = false,
+            filterCity = "Todas",
+            filterCategory = "Todas",
+            radiusKm = 25f,
+            anchorCity = "",
+            anchorMode = "city",
+            anchorLat = null,
+            anchorLon = null,
+            anchorLabel = "",
+            categories = emptySet(),
+            municipalities = emptySet(),
+            followedArtists = names,
+            musicStyles = emptySet(),
+            onlyInterests = false,
+            preserveServerUrl = true,
+            includesNotifications = false,
+            favoritesOnly = true
+        )
+    }
 
     /**
      * Importación de transición desde la copia privada del motor servidor.

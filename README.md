@@ -67,7 +67,7 @@ Para copia de seguridad del volumen:
 
 Para restaurar, detén los servicios y restaura el contenido del archivo comprimido en el volumen `rua-data`. No publiques el archivo `.env`, el volumen de datos ni las claves VAPID.
 
-Para crear las claves VAPID en esta instalación: `sudo -u rua env RUA_CONFIG_DIR=/var/lib/rua /opt/rua/.venv/bin/python /opt/rua/push.py genkeys`. El panel no permite modificar código ni secretos del servidor. Las categorías y fuentes se validan antes de guardarse. La federación, el registro público y el cliente Android todavía no están implementados; los interruptores de preparación no activan esas funciones.
+Para crear las claves VAPID en esta instalación: `sudo -u rua env RUA_CONFIG_DIR=/var/lib/rua /opt/rua/.venv/bin/python /opt/rua/push.py genkeys`. El panel no permite modificar código ni secretos del servidor. Las categorías y fuentes se validan antes de guardarse. La federación y el registro público todavía no están implementados; el cliente Android nativo sí está disponible en `android/`.
 
 ## Cambios de v3.4 Core
 
@@ -214,9 +214,9 @@ El temporizador del recolector está configurado cada seis horas para detectar a
 python server.py import eventos-ejemplo.json
 ```
 
-## Cliente Android (0.1.0 en desarrollo)
+## Cliente Android (0.4.0 en preparación)
 
-El cliente Android nativo está en `android/`. Reutiliza `GET /api/activities`, no requiere cambiar el backend y no incorpora Firebase ni servicios propietarios. Incluye filtros, búsqueda y avisos locales mediante WorkManager cada seis horas aproximadamente. La primera sincronización de avisos crea una línea base silenciosa. Requiere servidor HTTPS. Instrucciones y limitaciones en `android/README.md`.
+El cliente Android nativo está en `android/`. Reutiliza `GET /api/activities`, no requiere cambiar el backend y no incorpora Firebase ni servicios propietarios. Incluye filtros, intereses musicales y de artistas, centro/radio geográfico, avisos locales mediante WorkManager, copias JSON, compartir y añadir al calendario. La primera sincronización de avisos crea una línea base silenciosa. Requiere servidor HTTPS. Instrucciones y limitaciones en `android/README.md`. La PR #12 prepara una mejora de interfaz y un build de release instalable para pruebas; no se ha fusionado ni publicado como versión estable.
 
 ## Perfil privado de la instancia
 
@@ -398,7 +398,7 @@ python tools/build_places.py --provinces 15,27,32,36 # regenera places.csv (otra
 **Límites a tener en cuenta**
 - La distancia es en línea recta, no por carretera ni por tiempo de viaje.
 - Los grupos emergentes que solo anuncian en redes sociales no los ve ninguna fuente: «Por descubrir» solo encuentra lo que está en las agendas y ticketing que se leen.
-- La app Android 0.3.0 incorpora centro por ubicación o municipio, radio ajustable, filtros en Ajustes, compartir y añadir al calendario. Las funciones nuevas están en la rama `android/geo-experience` hasta que CI y las pruebas en dispositivo se validen.
+- La app Android 0.4.0 está en preparación en la PR #12: tarjetas de ubicación/filtros/intereses, tipografía ampliada, iconos Material Design y build release de prueba. Pendiente CI final y validación física antes de fusionar o etiquetar.
 
 ## Revisión técnica (resumen de lo corregido)
 Tests aislados de tu configuración (`tests/fixtures`); duplicados que fusionaban eventos distintos; exposiciones largas descartadas como «pasado» (ahora se usa el fin del evento);

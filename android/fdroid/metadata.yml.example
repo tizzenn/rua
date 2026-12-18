@@ -10,17 +10,17 @@ IssueTracker: https://github.com/tizzenn/rua/issues
 PrivacyPolicy: https://github.com/tizzenn/rua/blob/main/android/PRIVACY.md
 Changelog: https://github.com/tizzenn/rua/releases
 Name: Rúa
-Summary: Agenda abierta de actividades configurable
+Summary: Agenda abierta de eventos configurable
 Description: |
   Cliente libre para consultar cualquier agenda compatible con Rúa.
-  Permite filtrar actividades por municipio, categoría, intereses y
-  distancia geográfica. La ubicación es opcional y se solicita solo
-  cuando la persona decide usarla.
+  Permite filtrar por municipio, categoría, estilos musicales y
+  artistas o grupos favoritos, además de limitar por distancia.
+  La ubicación es opcional y solo se solicita cuando la persona
+  decide usarla.
 
-  Los ajustes se guardan localmente. Se pueden exportar e importar
-  mediante un archivo JSON para hacer copias de seguridad o migrar
-  a otro dispositivo. No requiere cuenta ni integra publicidad,
-  analítica o servicios push propietarios.
+  Los ajustes se guardan localmente y se pueden exportar o importar
+  mediante un archivo JSON. No requiere cuenta, publicidad,
+  analítica, servicios de Google ni SDK de seguimiento.
 
   La aplicación consulta la agenda HTTPS que configure la persona.
   El servidor de esa agenda puede registrar las peticiones HTTP

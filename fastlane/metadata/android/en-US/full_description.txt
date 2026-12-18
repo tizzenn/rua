@@ -1,0 +1,14 @@
+Rúa is a free Android client for browsing a configurable events agenda.
+
+• Connect to any Rúa agenda using an HTTPS address.
+• Filter events by municipality and category.
+• Choose music styles and maintain your own artists and bands directory.
+• Sort and filter events by your interests.
+• Calculate distance from a selected city or, if you choose to grant permission, your current location.
+• Enable periodic notifications about new events and status changes.
+• Share events and add them to your calendar.
+• Export and import your settings as JSON backups.
+
+Settings and interests are stored locally on the device. Rúa requires no account and includes no advertising, analytics, Google services or tracking SDKs. Location is optional and is not sent to the agenda.
+
+Rúa only reads the HTTPS agenda you configure. Event availability and quality depend on the sources maintained by that agenda.

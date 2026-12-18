@@ -1,0 +1,14 @@
+Rúa es un cliente Android libre para consultar una agenda de actividades configurable.
+
+• Conecta con cualquier agenda Rúa mediante una dirección HTTPS.
+• Filtra por municipio y categoría.
+• Elige estilos musicales y guarda tu propio directorio de artistas y grupos.
+• Ordena y filtra actividades por tus intereses.
+• Calcula distancias desde una ciudad elegida o desde tu ubicación, si decides conceder permiso.
+• Activa avisos periódicos de novedades y cambios de estado.
+• Comparte actividades y añádelas al calendario.
+• Exporta e importa tus ajustes mediante copias JSON.
+
+La configuración y los intereses se guardan localmente en el dispositivo. No necesita cuenta, publicidad, analítica, servicios de Google ni SDK de seguimiento. La ubicación es opcional y no se envía a la agenda.
+
+Rúa consulta únicamente la agenda HTTPS que configures; la disponibilidad y calidad de los eventos dependen de las fuentes mantenidas por esa agenda.

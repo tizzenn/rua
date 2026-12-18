@@ -1,6 +1,21 @@
 # Continuación de Android — estado para Claude
 
 Fecha de referencia: 2026-12-17.
+
+## Trabajo de interfaz y preparación F-Droid en curso — 2026-12-17
+
+- PR #12 abierta como borrador: https://github.com/tizzenn/rua/pull/12 (rama `android/list-ui-polish-fdroid`).
+- Interfaz principal reorganizada como lista desplazable con tarjetas para «Hasta dónde voy», filtros e intereses; centro y radio también están disponibles en Ajustes.
+- Fichas: tipografía ampliada, título no repetido en la línea de entidades, categorías y estilos con salto de línea y acciones inferiores con iconos Material Design.
+- Icono adaptativo nuevo, rojo sobre negro, sin blanco y con el marcador ampliado. Se revisaron como referencia los iconos Material de Ananás y el diseño de alto contraste de Paqt.
+- Versión propuesta: 0.4.0 / versionCode 4. La release unsigned es el artefacto destinado a que F-Droid lo compile y firme; no es instalable directamente. GitHub Actions prepara también una copia de release firmada con la clave debug efímera del runner para probar el build optimizado en Android. Esa firma es solo de pruebas y no se distribuye.
+- CI de Android verde en el commit `b59b9aeb0ea06a3d6d8b139ab282c883bd068cf8`: [run 50177743861](https://github.com/tizzenn/rua/actions/runs/50177743861). Tests Kotlin, APK debug, release unsigned, firma/verificación de release test-signed y publicación de artefacto completados.
+- Artefacto CI `rua-android-apks`, ID `17174745208` (ZIP `rua-android-0.4.0-final-test.zip`). `app-debug.apk`: 10,067,774 bytes, SHA256 `3566aa594d6529f641bc025a93bd5c622b5da9a45de80df232f190eddf02c147`. `app-release-debug-signed.apk`: 6,915,873 bytes, SHA256 `78340824c3cfc5a736160914b3a3fbaff3a4d39eae727d8356983e8b68c4a21c`. `app-release-unsigned.apk`: 6,896,962 bytes, SHA256 `a18799570ee00d80480b24bbfa599104949c034e2d302a4d172aa40a96a621ad`.
+- La release unsigned no es instalable por Android; el APK `app-release-debug-signed.apk` está firmado con clave debug efímera de CI, solo para probar el build release. La prueba de instalación/actualización en dispositivo real sigue pendiente.
+- F-Droid aún no ha recibido una solicitud: antes hay que validar el APK release test-signed en un móvil, cerrar el tag 0.4.0, preparar capturas reales y metadatos definitivos, y abrir un Merge Request en el repositorio GitLab `fdroiddata`. No etiquetar ni declarar estable hasta completar esos pasos.
+
+---
+
 Repositorio: https://github.com/tizzenn/rua
 Rama integrada: `main`.
 PR de privacidad y configuración: [#11](https://github.com/tizzenn/rua/pull/11), fusionada.
