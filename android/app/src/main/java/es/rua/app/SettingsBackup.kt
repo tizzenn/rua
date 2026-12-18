@@ -65,7 +65,7 @@ object RuaSettingsBackup {
     fun exportFavorites(artists: Set<String>): String = JSONObject()
         .put("format", FAVORITES_FORMAT)
         .put("version", 1)
-        .put("artists", JSONArray(artists.map(String::trim).filter(String::isNotEmpty).distinctBy { it.lowercase(java.util.Locale.ROOT) }.sorted()))
+        .put("artists", JSONArray(artists.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase(java.util.Locale.ROOT) }.sorted()))
         .toString(2)
 
     /** Parseo y validación completos antes de tocar SharedPreferences. */
