@@ -521,6 +521,7 @@ private fun SettingsDialog(
     onCityQuery: (String) -> Unit, onChooseCity: (String) -> Unit, onCurrentLocation: () -> Unit,
     onRadiusChange: (Float) -> Unit, onRadiusFinished: () -> Unit
 ) {
+    val context = LocalContext.current
     var value by remember(current) { mutableStateOf(current) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(
