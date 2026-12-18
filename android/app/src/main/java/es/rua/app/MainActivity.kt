@@ -96,6 +96,8 @@ private fun RuaHome() {
         musicStyles = prefs.getStringSet("interest_music_styles", emptySet()).orEmpty().toSet())) }
     var onlyInterests by remember { mutableStateOf(prefs.getBoolean("only_interests", false) && (prefs.getStringSet("interest_artists", emptySet()).orEmpty().isNotEmpty() || prefs.getStringSet("interest_music_styles", emptySet()).orEmpty().isNotEmpty())) }
     var interestsOpen by remember { mutableStateOf(false) }
+    var locationExpanded by remember { mutableStateOf(false) }
+    var filtersExpanded by remember { mutableStateOf(false) }
     var categoryNames by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     val scope = rememberCoroutineScope()
     var backupStatus by remember { mutableStateOf<String?>(null) }
@@ -270,42 +272,69 @@ private fun RuaHome() {
                         shape = RoundedCornerShape(12.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Accent, unfocusedBorderColor = Color.DarkGray))
                     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("HASTA DÓNDE VOY", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                                Spacer(Modifier.weight(1f))
-                                Text(anchorLabel.ifBlank { "Sin centro" }, color = Muted, fontSize = 13.sp)
+                            Row(
+                                Modifier.fillMaxWidth().clickable { locationExpanded = !locationExpanded },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("HASTA DÓNDE VOY", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                    Text(
+                                        "${anchorLabel.ifBlank { "Sin centro" }} · ${radiusKm.toInt()} km",
+                                        color = Muted, fontSize = 13.sp
+                                    )
+                                }
+                                Text(if (locationExpanded) "⌃" else "⌄", color = Accent, fontSize = 24.sp)
                             }
-                            Text(locationStatus, color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(onClick = { requestCurrentLocation() }) { Text("MI UBICACIÓN", color = Accent, fontSize = 12.sp) }
-                                if (cities.isNotEmpty()) {
-                                    var cityMenu by remember { mutableStateOf(false) }
-                                    Box {
-                                        TextButton(onClick = { cityMenu = true }) { Text("CIUDADES DE LA AGENDA ▾", color = Accent, fontSize = 12.sp) }
-                                        DropdownMenu(expanded = cityMenu, onDismissRequest = { cityMenu = false }) {
-                                            cities.forEach { place -> DropdownMenuItem(text = { Text(place) }, onClick = { cityMenu = false; chooseCity(place) }) }
+                            if (locationExpanded) {
+                                Text(locationStatus, color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(onClick = { requestCurrentLocation() }) { Text("MI UBICACIÓN", color = Accent, fontSize = 12.sp) }
+                                    if (cities.isNotEmpty()) {
+                                        var cityMenu by remember { mutableStateOf(false) }
+                                        Box {
+                                            TextButton(onClick = { cityMenu = true }) { Text("CIUDADES DE LA AGENDA ▾", color = Accent, fontSize = 12.sp) }
+                                            DropdownMenu(expanded = cityMenu, onDismissRequest = { cityMenu = false }) {
+                                                cities.forEach { place -> DropdownMenuItem(text = { Text(place) }, onClick = { cityMenu = false; chooseCity(place) }) }
+                                            }
                                         }
                                     }
                                 }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    OutlinedTextField(value = cityQuery, onValueChange = { cityQuery = it }, modifier = Modifier.weight(1f),
+                                        label = { Text("Cualquier ciudad o municipio") }, singleLine = true)
+                                    TextButton(onClick = { if (cityQuery.isNotBlank()) chooseCity(cityQuery.trim()) }) { Text("IR", color = Accent) }
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Radio", color = Muted, fontSize = 14.sp)
+                                    Spacer(Modifier.weight(1f))
+                                    Text("${radiusKm.toInt()} km", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                }
+                                Slider(value = radiusKm, onValueChange = { radiusKm = it }, onValueChangeFinished = { prefs.edit().putFloat("radius_km", radiusKm).apply() }, valueRange = 1f..250f, steps = 48)
                             }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                OutlinedTextField(value = cityQuery, onValueChange = { cityQuery = it }, modifier = Modifier.weight(1f),
-                                    label = { Text("Cualquier ciudad o municipio") }, singleLine = true)
-                                TextButton(onClick = { if (cityQuery.isNotBlank()) chooseCity(cityQuery.trim()) }) { Text("IR", color = Accent) }
-                            }
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("Radio", color = Muted, fontSize = 14.sp)
-                                Spacer(Modifier.weight(1f))
-                                Text("${radiusKm.toInt()} km", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            }
-                            Slider(value = radiusKm, onValueChange = { radiusKm = it }, onValueChangeFinished = { prefs.edit().putFloat("radius_km", radiusKm).apply() }, valueRange = 1f..250f, steps = 48)
                         }
                     }
                     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("FILTROS", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                            FilterRow("MUNICIPIO", listOf("Todas") + cities, filterCity) { filterCity = it; prefs.edit().putString("filter_city", it).apply() }
-                            FilterRow("CATEGORÍA", listOf("Todas") + categories, filterCategory) { filterCategory = it; prefs.edit().putString("filter_category", it).apply() }
+                            Row(
+                                Modifier.fillMaxWidth().clickable { filtersExpanded = !filtersExpanded },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("FILTROS", color = Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                    Text(
+                                        listOf(
+                                            if (filterCity == "Todas") "Todos los municipios" else filterCity,
+                                            if (filterCategory == "Todas") "Todas las categorías" else filterCategory
+                                        ).joinToString(" · "),
+                                        color = Muted, fontSize = 13.sp
+                                    )
+                                }
+                                Text(if (filtersExpanded) "⌃" else "⌄", color = Accent, fontSize = 24.sp)
+                            }
+                            if (filtersExpanded) {
+                                FilterRow("MUNICIPIO", listOf("Todas") + cities, filterCity) { filterCity = it; prefs.edit().putString("filter_city", it).apply() }
+                                FilterRow("CATEGORÍA", listOf("Todas") + categories, filterCategory) { filterCategory = it; prefs.edit().putString("filter_category", it).apply() }
+                            }
                         }
                     }
                     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = SurfaceDark)) {
