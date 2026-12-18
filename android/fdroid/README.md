@@ -89,3 +89,37 @@ Referencias oficiales:
 - https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/
 - https://f-droid.org/docs/Build_Metadata_Reference/
 - https://f-droid.org/docs/Reproducible_Builds/
+
+
+## Publicación automática en el repositorio personal
+
+El workflow `.github/workflows/release-fdroid.yml` publica al crear un tag `v*`.
+Compila `android/app:assembleRelease`, crea una GitHub Release y actualiza
+el índice del repositorio personal `tizzenn/fdroid`. No usa la firma debug
+de CI.
+
+Antes de crear el primer tag, configura estos secretos en
+**Settings → Secrets and variables → Actions** del repositorio `tizzenn/rua`:
+
+- `RUA_KEYSTORE_B64`: keystore PKCS12 de firma propia, codificado en Base64.
+- `RUA_KEYSTORE_PASS`: contraseña del almacén.
+- `RUA_KEY_ALIAS`: alias de la clave (opcional; por defecto `rua`).
+- `RUA_KEY_PASS`: contraseña de la clave (opcional; por defecto la del almacén).
+- `FDROID_DEPLOY_KEY`: clave privada SSH con acceso de escritura al repositorio `tizzenn/fdroid`.
+- `FDROID_KEYSTORE_B64` y `FDROID_KEYSTORE_PASS`: keystore y contraseña del índice F-Droid personal; deben ser los mismos que ya usan Lembra y Bote.
+
+Genera una clave exclusiva de Rúa en una máquina segura con JDK 17:
+
+```bash
+keytool -genkeypair -v -keystore rua-release.p12 -storetype PKCS12 \
+  -alias rua -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 rua-release.p12
+```
+
+Guarda el resultado Base64 como secreto `RUA_KEYSTORE_B64` y conserva
+una copia segura del archivo y sus contraseñas fuera de GitHub. La clave
+de firma de Rúa no debe compartirse con Lembra ni Bote.
+
+No crees el tag de publicación hasta haber probado la APK en un dispositivo
+real y confirmado que todos los secretos están configurados. La primera
+publicación fija la identidad de firma para todas las actualizaciones futuras.
