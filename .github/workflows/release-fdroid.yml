@@ -92,7 +92,29 @@ jobs:
           keystorepass: $FDROID_KEYSTORE_PASS
           keypass: $FDROID_KEYSTORE_PASS
           EOF
-            mkdir -p repo
+            mkdir -p repo metadata
+            cat > metadata/es.rua.app.yml <<'METADATA'
+          Name: Rúa
+          Summary: Agenda abierta de eventos configurable
+          Description: |-
+            Cliente libre para consultar cualquier agenda compatible con Rúa.
+            Permite filtrar actividades por municipio, categoría, estilos musicales,
+            artistas o grupos favoritos y distancia geográfica.
+          
+            La ubicación es opcional y solo se solicita cuando la persona decide
+            utilizar su ubicación actual. Los intereses y filtros se guardan en el
+            dispositivo y no se envían como perfil personal al servidor de agenda.
+          
+            No requiere cuenta y no incorpora publicidad, analítica, Firebase,
+            Google Play Services ni SDKs de seguimiento.
+          Categories:
+            - Internet
+          License: AGPL-3.0-only
+          AuthorName: tizzenn
+          WebSite: https://github.com/tizzenn/rua
+          SourceCode: https://github.com/tizzenn/rua
+          IssueTracker: https://github.com/tizzenn/rua/issues
+          METADATA
             cp ../android/app/build/outputs/apk/release/app-release.apk "repo/rua-$GITHUB_REF_NAME.apk"
             fdroid update --create-metadata --pretty
             rm -f config.yml keystore.p12
