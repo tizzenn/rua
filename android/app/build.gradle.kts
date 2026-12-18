@@ -17,6 +17,38 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Evita metadatos de dependencias generados con claves del entorno de Google:
+    // no son necesarios para la app y dificultan las compilaciones reproducibles.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    // La clave de publicación se inyecta desde GitHub Actions; nunca se guarda en Git.
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("RUA_KEYSTORE")
+            if (keystorePath != null) {
+                storeFile = file(keystorePath)
+                storeType = "PKCS12"
+                val password = System.getenv("RUA_KEYSTORE_PASS")
+                storePassword = password
+                keyPassword = System.getenv("RUA_KEY_PASS") ?: password
+                keyAlias = System.getenv("RUA_KEY_ALIAS") ?: "rua"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (System.getenv("RUA_KEYSTORE") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
