@@ -677,14 +677,13 @@ private fun SettingsDialog(
                     SettingsSection("COPIA DE SEGURIDAD", "Guarda tus preferencias completas o mueve tus favoritos por separado.") {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedButton(onClick = onExportSettings, modifier = Modifier.weight(1f)) { Text("EXPORTAR AJUSTES") }
-                            OutlinedButton(onClick = onImportSettings, modifier = Modifier.weight(1f)) { Text("IMPORTAR ARCHIVO") }
+                            OutlinedButton(onClick = onImportSettings, modifier = Modifier.weight(1f)) { Text("IMPORTAR JSON") }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedButton(onClick = onExportFavorites, modifier = Modifier.weight(1f)) { Text("EXPORTAR FAVORITOS") }
-                            OutlinedButton(onClick = onImportSettings, modifier = Modifier.weight(1f)) { Text("SUMAR FAVORITOS") }
                         }
                         if (backupStatus != null) Text(backupStatus, color = if (backupStatus.contains("correctamente", true) || backupStatus.contains("añadieron", true)) Color(0xFF8DD6A8) else Color(0xFFFFB19F), fontSize = 12.sp)
-                        Text("La copia completa incluye URL, filtros, estilos, artistas, radio y centro geográfico. La lista de favoritos solo añade artistas y grupos: no modifica ningún otro ajuste. Ambos formatos son JSON.", color = Muted, fontSize = 11.sp)
+                        Text("Al importar un JSON de favoritos, sus nombres se suman a los actuales sin duplicados ni cambios en el resto de ajustes. Si importas una copia completa, se restauran los ajustes guardados.", color = Muted, fontSize = 11.sp)
                     }
                     SettingsSection("TRANSPARENCIA", "Rúa no rastrea Internet desde el móvil. Solo consulta la agenda que hayas configurado.") {
                         TextButton(onClick = onAbout) { Text("QUÉ BUSCA RÚA Y CÓMO FILTRA  →", color = Accent) }
