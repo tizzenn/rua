@@ -1,9 +1,10 @@
 # Plantilla para fdroiddata/metadata/es.rua.app.yml.
 # Copiar allí SOLO al preparar un lanzamiento estable y reemplazar los marcadores.
+# Categoría propuesta: Schedule (agenda de actividades); validar con fdroid lint.
 Categories:
-  - Internet
+  - Schedule
 License: AGPL-3.0-only
-AuthorName: Rúa contributors
+AuthorName: tizzenn
 WebSite: https://github.com/tizzenn/rua
 SourceCode: https://github.com/tizzenn/rua
 IssueTracker: https://github.com/tizzenn/rua/issues
@@ -37,5 +38,5 @@ Repo: https://github.com/tizzenn/rua
 #     subdir: android
 #     gradle: yes
 
-# Tras adoptar tags estables vX.Y.Z, configurar UpdateCheckMode: Tags
-# y AutoUpdateMode: Version; no activarlos mientras no exista esa política.
+# No activar la actualización automática hasta comprobar la convención de tags
+# y validar UpdateCheckMode/AutoUpdateMode con fdroid lint.
