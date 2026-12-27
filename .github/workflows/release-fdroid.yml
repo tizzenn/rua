@@ -100,15 +100,15 @@ jobs:
             Cliente libre para consultar cualquier agenda compatible con Rúa.
             Permite filtrar actividades por municipio, categoría, estilos musicales,
             artistas o grupos favoritos y distancia geográfica.
-          
+
             La ubicación es opcional y solo se solicita cuando la persona decide
             utilizar su ubicación actual. Los intereses y filtros se guardan en el
             dispositivo y no se envían como perfil personal al servidor de agenda.
-          
+
             No requiere cuenta y no incorpora publicidad, analítica, Firebase,
             Google Play Services ni SDKs de seguimiento.
           Categories:
-            - Internet
+            - Schedule
           License: AGPL-3.0-only
           AuthorName: tizzenn
           WebSite: https://github.com/tizzenn/rua
