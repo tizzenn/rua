@@ -163,7 +163,8 @@ private fun RuaHome() {
                     onlyInterests = imported.onlyInterests
                     if (sourceChanged) {
                         prefs.edit().putBoolean("interests_initialized", true).putBoolean("baseline_initialized", false)
-                            .remove("known_activity_ids").apply()
+                            .remove("known_activity_ids").remove("known_activity_states").remove("hidden_activity_ids").apply()
+                        hiddenIds = emptySet()
                         activities = emptyList()
                         lastUpdated = null
                     }
@@ -244,6 +245,7 @@ private fun RuaHome() {
                     Pair(RuaApi.activities(serverUrl), RuaApi.categoryNames(serverUrl))
                 }
                 activities = loaded.first; categoryNames = loaded.second
+                if (notifications) RuaNotifications.checkNow(context)
                 // Una agenda remota nunca inicializa preferencias personales.
                 // La instalación empieza neutral; solo importación o elección local las modifica.
                 if (!prefs.getBoolean("interests_initialized", false)) {
@@ -433,7 +435,7 @@ private fun RuaHome() {
         onSave = { saveInterests(it); interestsOpen = false })
 
     if (settingsOpen) SettingsDialog(serverUrl, notifications, filterCity, filterCategory, cities, categories, onlyInterests, backupStatus,
-        hiddenCount = hiddenIds.size, onShowHidden = { settingsOpen = false; hiddenOpen = true },
+        hiddenCount = hiddenActivities.size, onShowHidden = { settingsOpen = false; hiddenOpen = true },
         anchorLabel, cityQuery, radiusKm, locationStatus, interests,
         onDismiss = { settingsOpen = false }, onEditInterests = { settingsOpen = false; interestsOpen = true },
         onCityQuery = { cityQuery = it }, onChooseCity = { if (it.isNotBlank()) chooseCity(it.trim()) },
