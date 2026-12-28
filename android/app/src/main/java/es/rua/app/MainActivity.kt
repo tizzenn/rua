@@ -743,15 +743,15 @@ private fun SettingsDialog(
                             Switch(checked = onlyInterests, onCheckedChange = onOnlyInterests)
                         }
                     }
-                    SettingsSection("AVISOS", "Notificaciones periódicas de novedades y cambios de estado.") {
+                    SettingsSection("AVISOS", "Avisos cuando aparecen eventos nuevos en tu lista y cuando cambia su estado.") {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("Avisos activados", fontWeight = FontWeight.SemiBold)
-                                Text("Comprobación cada 6 horas aproximadamente.", color = Muted, fontSize = 11.sp)
+                                Text("Al actualizar manualmente y, en segundo plano, cada 6 horas aproximadamente.", color = Muted, fontSize = 11.sp)
                             }
                             Switch(checked = notifications, onCheckedChange = onNotifications)
                         }
-                        Text("La primera sincronización establece una línea base silenciosa. Android puede retrasar los avisos según el ahorro de batería.", color = Muted, fontSize = 11.sp)
+                        Text("Solo avisa de eventos nuevos que cumplen tus filtros y no están ocultos. La primera sincronización es silenciosa para evitar avisos retroactivos. Android puede retrasar los avisos según el ahorro de batería.", color = Muted, fontSize = 11.sp)
                     }
                     SettingsSection("EVENTOS OCULTOS", "Las fichas que descartes desaparecen de la agenda principal, pero se conservan aquí para poder recuperarlas.") {
                         Text("$hiddenCount fichas ocultadas", color = Muted, fontSize = 13.sp)
