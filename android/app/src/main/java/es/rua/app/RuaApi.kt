@@ -65,6 +65,38 @@ object RuaApi {
         }
     }
 
+    /** Serializa fichas para conservar una copia local aunque desaparezcan de la agenda remota. */
+    fun encodeActivities(activities: List<RuaActivity>): String {
+        val array = JSONArray()
+        activities.forEach { activity ->
+            array.put(JSONObject().apply {
+                put("id", activity.id)
+                put("title", activity.title)
+                put("description", activity.description)
+                put("municipality", activity.municipality)
+                put("venue", activity.venue)
+                put("address", activity.address)
+                put("starts_at", activity.startsAt)
+                put("ends_at", activity.endsAt)
+                put("event_type", activity.eventType)
+                put("status", activity.status)
+                put("verification", activity.verification)
+                put("source_name", activity.sourceName)
+                put("source_url", activity.sourceUrl)
+                put("ticket_url", activity.ticketUrl)
+                put("announced_at", activity.announcedAt)
+                put("registration_opens_at", activity.registrationOpensAt)
+                put("categories", JSONArray(activity.categories))
+                put("entities", JSONArray().apply { activity.entities.forEach { name -> put(JSONObject().put("name", name)) } })
+                put("category_ids", JSONArray(activity.categoryIds))
+                put("highlight", activity.highlight)
+                put("latitude", activity.latitude ?: JSONObject.NULL)
+                put("longitude", activity.longitude ?: JSONObject.NULL)
+            })
+        }
+        return JSONObject().put("activities", array).toString()
+    }
+
     fun parseCategories(body: String): Map<String, String> {
         val array = if (body.trimStart().startsWith("[")) JSONArray(body) else JSONObject(body).optJSONArray("categories") ?: JSONArray()
         val out = LinkedHashMap<String, String>()
