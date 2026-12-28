@@ -77,6 +77,7 @@ private fun RuaHome() {
     var serverUrl by remember { mutableStateOf(prefs.getString("server_url", "") ?: "") }
     var notifications by remember { mutableStateOf(prefs.getBoolean("notifications_enabled", false)) }
     var hiddenIds by remember { mutableStateOf(prefs.getStringSet("hidden_activity_ids", emptySet()).orEmpty().toSet()) }
+    var hiddenActivities by remember { mutableStateOf(RuaApi.parseActivities(prefs.getString("hidden_activity_archive", """{"activities":[]}""") ?: """{"activities":[]}""")) }
     var hiddenOpen by remember { mutableStateOf(false) }
     var activities by remember { mutableStateOf<List<RuaActivity>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
@@ -163,8 +164,10 @@ private fun RuaHome() {
                     onlyInterests = imported.onlyInterests
                     if (sourceChanged) {
                         prefs.edit().putBoolean("interests_initialized", true).putBoolean("baseline_initialized", false)
-                            .remove("known_activity_ids").remove("known_activity_states").remove("hidden_activity_ids").apply()
+                            .remove("known_activity_ids").remove("known_activity_states").remove("hidden_activity_ids")
+                            .remove("hidden_activity_archive").apply()
                         hiddenIds = emptySet()
+                        hiddenActivities = emptyList()
                         activities = emptyList()
                         lastUpdated = null
                     }
@@ -216,15 +219,20 @@ private fun RuaHome() {
     LaunchedEffect(activities, anchorCity) { if (anchor == null && anchorCity.isNotBlank()) chooseCity(anchorCity) }
 
     fun hideActivity(activity: RuaActivity) {
-        val next = hiddenIds + Activities.key(activity)
+        val key = Activities.key(activity)
+        val next = hiddenIds + key
         hiddenIds = next
-        prefs.edit().putStringSet("hidden_activity_ids", next).apply()
+        hiddenActivities = (hiddenActivities.filterNot { Activities.key(it) == key } + activity)
+        prefs.edit().putStringSet("hidden_activity_ids", next)
+            .putString("hidden_activity_archive", RuaApi.encodeActivities(hiddenActivities)).apply()
     }
 
     fun restoreActivity(activity: RuaActivity) {
-        val next = hiddenIds - Activities.key(activity)
-        hiddenIds = next
-        prefs.edit().putStringSet("hidden_activity_ids", next).apply()
+        val key = Activities.key(activity)
+        hiddenIds = hiddenIds - key
+        hiddenActivities = hiddenActivities.filterNot { Activities.key(it) == key }
+        prefs.edit().putStringSet("hidden_activity_ids", hiddenIds)
+            .putString("hidden_activity_archive", RuaApi.encodeActivities(hiddenActivities)).apply()
     }
 
     fun saveInterests(value: Interests) {
@@ -268,7 +276,6 @@ private fun RuaHome() {
     val categories = remember(activities) { activities.flatMap { it.categories }.distinct().sorted() }
     val cities = remember(activities) { Activities.municipalities(activities) }
     LaunchedEffect(cities) { if (filterCity != "Todas" && filterCity !in cities) { filterCity = "Todas"; prefs.edit().putString("filter_city", "Todas").apply() } }
-    val hiddenActivities = remember(activities, hiddenIds) { activities.filter { Activities.key(it) in hiddenIds } }
     val visible = remember(activities, hiddenIds, search, filterCity, filterCategory, interests, onlyInterests, anchor, radiusKm) {
         Activities.ordered(activities.filter { a ->
             Activities.key(a) !in hiddenIds &&
@@ -457,8 +464,9 @@ private fun RuaHome() {
                 // Otra agenda: sus temas y actividades no son los de la anterior (sin avisos falsos ni intereses ajenos).
                 prefs.edit().putBoolean("interests_initialized", false).putBoolean("baseline_initialized", false)
                     .remove("known_activity_ids").remove("known_activity_states").remove("hidden_activity_ids")
-                    .remove("interest_categories").remove("interest_municipalities").remove("interest_artists").apply()
+                    .remove("hidden_activity_archive").remove("interest_categories").remove("interest_municipalities").remove("interest_artists").apply()
                 hiddenIds = emptySet()
+                hiddenActivities = emptyList()
                 interests = Interests(); onlyInterests = false
             }
             serverUrl = newUrl
