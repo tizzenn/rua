@@ -77,7 +77,7 @@ private fun RuaHome() {
     var serverUrl by remember { mutableStateOf(prefs.getString("server_url", "") ?: "") }
     var notifications by remember { mutableStateOf(prefs.getBoolean("notifications_enabled", false)) }
     var hiddenIds by remember { mutableStateOf(prefs.getStringSet("hidden_activity_ids", emptySet()).orEmpty().toSet()) }
-    var hiddenActivities by remember { mutableStateOf(RuaApi.parseActivities(prefs.getString("hidden_activity_archive", """{"activities":[]}""") ?: """{"activities":[]}""")) }
+    var hiddenActivities by remember { mutableStateOf(runCatching { RuaApi.parseActivities(prefs.getString("hidden_activity_archive", """{"activities":[]}""") ?: """{"activities":[]}""") }.getOrDefault(emptyList())) }
     var hiddenOpen by remember { mutableStateOf(false) }
     var activities by remember { mutableStateOf<List<RuaActivity>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
