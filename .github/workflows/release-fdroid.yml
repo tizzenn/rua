@@ -1,8 +1,12 @@
-name: Publicar Rúa en F-Droid
+name: Preparar publicación F-Droid (manual)
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag estable ya publicado en GitHub (p. ej. v0.5.0). Ejecutar solo tras cumplir el periodo de mantenimiento público."
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -14,9 +18,13 @@ concurrency:
 jobs:
   publicar:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
     steps:
-      - name: Descargar código
+      - name: Descargar código de la versión elegida
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag }}
 
       - name: Configurar JDK 17
         uses: actions/setup-java@v5
@@ -50,14 +58,6 @@ jobs:
           RUA_KEY_PASS: ${{ secrets.RUA_KEY_PASS }}
         working-directory: android
         run: gradle :app:assembleRelease --no-daemon
-
-      - name: Crear release de GitHub con APK firmado
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cp android/app/build/outputs/apk/release/app-release.apk "rua-$GITHUB_REF_NAME.apk"
-          gh release create "$GITHUB_REF_NAME" "rua-$GITHUB_REF_NAME.apk" \
-            --title "Rúa $GITHUB_REF_NAME" --generate-notes
 
       - name: Descargar repositorio F-Droid propio
         uses: actions/checkout@v7
@@ -100,11 +100,11 @@ jobs:
             Cliente libre para consultar cualquier agenda compatible con Rúa.
             Permite filtrar actividades por municipio, categoría, estilos musicales,
             artistas o grupos favoritos y distancia geográfica.
-          
+
             La ubicación es opcional y solo se solicita cuando la persona decide
             utilizar su ubicación actual. Los intereses y filtros se guardan en el
             dispositivo y no se envían como perfil personal al servidor de agenda.
-          
+
             No requiere cuenta y no incorpora publicidad, analítica, Firebase,
             Google Play Services ni SDKs de seguimiento.
           Categories:
@@ -115,11 +115,11 @@ jobs:
           SourceCode: https://github.com/tizzenn/rua
           IssueTracker: https://github.com/tizzenn/rua/issues
           METADATA
-            cp ../android/app/build/outputs/apk/release/app-release.apk "repo/rua-$GITHUB_REF_NAME.apk"
+            cp ../android/app/build/outputs/apk/release/app-release.apk "repo/rua-$RELEASE_TAG.apk"
             fdroid update --create-metadata --pretty
             rm -f config.yml keystore.p12
             git add -A
-            git commit -m "Publicar Rúa $GITHUB_REF_NAME" || true
+            git commit -m "Publicar Rúa $RELEASE_TAG" || true
             if git push; then
               echo "Rúa publicada en el intento $intento"
               exit 0

@@ -214,9 +214,9 @@ El temporizador del recolector está configurado cada seis horas para detectar a
 python server.py import eventos-ejemplo.json
 ```
 
-## Cliente Android (0.4.0 en preparación)
+## Cliente Android estable 0.5.0
 
-El cliente Android nativo está en `android/`. Reutiliza `GET /api/activities`, no requiere cambiar el backend y no incorpora Firebase ni servicios propietarios. Incluye filtros, intereses musicales y de artistas, centro/radio geográfico, avisos locales mediante WorkManager, copias JSON, compartir y añadir al calendario. La primera sincronización de avisos crea una línea base silenciosa. Requiere servidor HTTPS. Instrucciones y limitaciones en `android/README.md`. La PR #12 prepara una mejora de interfaz y un build de release instalable para pruebas; no se ha fusionado ni publicado como versión estable.
+El cliente Android nativo está disponible en `android/` y en las [releases de GitHub](https://github.com/tizzenn/rua/releases). Reutiliza `GET /api/activities`, no requiere cambiar el backend y no incorpora Firebase ni servicios propietarios. Incluye filtros, intereses musicales y de artistas, centro/radio geográfico, avisos locales mediante WorkManager, copias JSON, compartir, añadir al calendario y ocultación recuperable de eventos descartados. Las novedades que cumplen los filtros pueden generar notificaciones locales; la primera sincronización establece una línea base silenciosa. Requiere servidor HTTPS. Instrucciones y privacidad en `android/README.md`. La versión 0.5.0 está validada mediante CI y prueba en un dispositivo Android real. La solicitud de inclusión en el repositorio oficial de F-Droid se aplaza hasta cumplir al menos seis meses de mantenimiento público continuado.
 
 ## Perfil privado de la instancia
 
@@ -398,7 +398,7 @@ python tools/build_places.py --provinces 15,27,32,36 # regenera places.csv (otra
 **Límites a tener en cuenta**
 - La distancia es en línea recta, no por carretera ni por tiempo de viaje.
 - Los grupos emergentes que solo anuncian en redes sociales no los ve ninguna fuente: «Por descubrir» solo encuentra lo que está en las agendas y ticketing que se leen.
-- La app Android 0.4.0 está en preparación en la PR #12: tarjetas de ubicación/filtros/intereses, tipografía ampliada, iconos Material Design y build release de prueba. Pendiente CI final y validación física antes de fusionar o etiquetar.
+- La app Android 0.5.0 ya integra tarjetas de ubicación/filtros/intereses, tipografía ampliada, iconos Material Design, ocultación recuperable de eventos y notificaciones locales de novedades. CI y prueba física completadas.
 
 ## Revisión técnica (resumen de lo corregido)
 Tests aislados de tu configuración (`tests/fixtures`); duplicados que fusionaban eventos distintos; exposiciones largas descartadas como «pasado» (ahora se usa el fin del evento);
