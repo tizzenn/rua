@@ -76,6 +76,8 @@ private fun RuaHome() {
     val prefs = remember { context.getSharedPreferences("rua", Context.MODE_PRIVATE) }
     var serverUrl by remember { mutableStateOf(prefs.getString("server_url", "") ?: "") }
     var notifications by remember { mutableStateOf(prefs.getBoolean("notifications_enabled", false)) }
+    var hiddenIds by remember { mutableStateOf(prefs.getStringSet("hidden_activity_ids", emptySet()).orEmpty().toSet()) }
+    var hiddenOpen by remember { mutableStateOf(false) }
     var activities by remember { mutableStateOf<List<RuaActivity>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -212,6 +214,18 @@ private fun RuaHome() {
 
     LaunchedEffect(activities, anchorCity) { if (anchor == null && anchorCity.isNotBlank()) chooseCity(anchorCity) }
 
+    fun hideActivity(activity: RuaActivity) {
+        val next = hiddenIds + Activities.key(activity)
+        hiddenIds = next
+        prefs.edit().putStringSet("hidden_activity_ids", next).apply()
+    }
+
+    fun restoreActivity(activity: RuaActivity) {
+        val next = hiddenIds - Activities.key(activity)
+        hiddenIds = next
+        prefs.edit().putStringSet("hidden_activity_ids", next).apply()
+    }
+
     fun saveInterests(value: Interests) {
         interests = value
         prefs.edit().putStringSet("interest_categories", emptySet())
@@ -252,8 +266,10 @@ private fun RuaHome() {
     val categories = remember(activities) { activities.flatMap { it.categories }.distinct().sorted() }
     val cities = remember(activities) { Activities.municipalities(activities) }
     LaunchedEffect(cities) { if (filterCity != "Todas" && filterCity !in cities) { filterCity = "Todas"; prefs.edit().putString("filter_city", "Todas").apply() } }
-    val visible = remember(activities, search, filterCity, filterCategory, interests, onlyInterests, anchor, radiusKm) {
+    val hiddenActivities = remember(activities, hiddenIds) { activities.filter { Activities.key(it) in hiddenIds } }
+    val visible = remember(activities, hiddenIds, search, filterCity, filterCategory, interests, onlyInterests, anchor, radiusKm) {
         Activities.ordered(activities.filter { a ->
+            Activities.key(a) !in hiddenIds &&
             (filterCity == "Todas" || a.municipality.equals(filterCity, true)) &&
             (filterCategory == "Todas" || a.categories.any { it.equals(filterCategory, true) }) &&
             (anchor == null || Geo.withinRadius(a.latitude, a.longitude, anchor!!.latitude, anchor!!.longitude, radiusKm.toDouble())) &&
@@ -406,7 +422,7 @@ private fun RuaHome() {
                 }
             } else {
                 items(visible, key = { it.id.ifBlank { it.title + it.startsAt } }) {
-                    ActivityCard(it, !interests.isEmpty && interests.matches(it), serverUrl, anchor)
+                    ActivityCard(it, !interests.isEmpty && interests.matches(it), serverUrl, anchor, onHide = { hideActivity(it) })
                 }
             }
         }
@@ -417,6 +433,7 @@ private fun RuaHome() {
         onSave = { saveInterests(it); interestsOpen = false })
 
     if (settingsOpen) SettingsDialog(serverUrl, notifications, filterCity, filterCategory, cities, categories, onlyInterests, backupStatus,
+        hiddenCount = hiddenIds.size, onShowHidden = { settingsOpen = false; hiddenOpen = true },
         anchorLabel, cityQuery, radiusKm, locationStatus, interests,
         onDismiss = { settingsOpen = false }, onEditInterests = { settingsOpen = false; interestsOpen = true },
         onCityQuery = { cityQuery = it }, onChooseCity = { if (it.isNotBlank()) chooseCity(it.trim()) },
@@ -437,7 +454,9 @@ private fun RuaHome() {
             if (newUrl != serverUrl) {
                 // Otra agenda: sus temas y actividades no son los de la anterior (sin avisos falsos ni intereses ajenos).
                 prefs.edit().putBoolean("interests_initialized", false).putBoolean("baseline_initialized", false)
-                    .remove("known_activity_ids").remove("interest_categories").remove("interest_municipalities").remove("interest_artists").apply()
+                    .remove("known_activity_ids").remove("known_activity_states").remove("hidden_activity_ids")
+                    .remove("interest_categories").remove("interest_municipalities").remove("interest_artists").apply()
+                hiddenIds = emptySet()
                 interests = Interests(); onlyInterests = false
             }
             serverUrl = newUrl
@@ -445,7 +464,58 @@ private fun RuaHome() {
             settingsOpen = false
         } catch (e: Exception) { error = e.message }
     })
+    if (hiddenOpen) HiddenActivitiesDialog(
+        activities = hiddenActivities,
+        agendaUrl = serverUrl,
+        anchor = anchor,
+        onRestore = ::restoreActivity,
+        onDismiss = { hiddenOpen = false }
+    )
     if (aboutOpen) AboutSearchDialog(onDismiss = { aboutOpen = false })
+}
+
+
+@Composable
+private fun HiddenActivitiesDialog(
+    activities: List<RuaActivity>,
+    agendaUrl: String,
+    anchor: GeoAnchor?,
+    onRestore: (RuaActivity) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.90f),
+            shape = RoundedCornerShape(22.dp), color = SurfaceDark
+        ) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("ARCHIVO PERSONAL", color = Accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                        Text("Fichas ocultadas", fontSize = 23.sp, fontWeight = FontWeight.Black)
+                    }
+                    TextButton(onClick = onDismiss) { Text("CERRAR", color = Muted) }
+                }
+                Text("No se eliminan de la agenda. Puedes recuperarlas cuando quieras.", color = Muted, fontSize = 13.sp)
+                HorizontalDivider(color = Color(0xFF393939), modifier = Modifier.padding(vertical = 8.dp))
+                if (activities.isEmpty()) {
+                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text("No hay fichas ocultadas disponibles en esta agenda.", color = Muted)
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(activities, key = { Activities.key(it) }) { activity ->
+                            ActivityCard(activity, agendaUrl = agendaUrl, anchor = anchor, hidden = true, onRestore = { onRestore(activity) })
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -463,7 +533,10 @@ private fun FilterRow(label: String, options: List<String>, selected: String, on
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ActivityCard(activity: RuaActivity, starred: Boolean = false, agendaUrl: String = "", anchor: GeoAnchor? = null) {
+private fun ActivityCard(
+    activity: RuaActivity, starred: Boolean = false, agendaUrl: String = "", anchor: GeoAnchor? = null,
+    hidden: Boolean = false, onHide: () -> Unit = {}, onRestore: () -> Unit = {}
+) {
     val context = LocalContext.current
     val date = activity.startsAt.take(10).let { raw ->
         runCatching { LocalDate.parse(raw).format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale("es", "ES"))).uppercase(Locale("es", "ES")) }.getOrDefault(raw)
@@ -514,6 +587,9 @@ private fun ActivityCard(activity: RuaActivity, starred: Boolean = false, agenda
             val dates = listOfNotNull(activity.announcedAt.takeIf { it.isNotBlank() }?.let { "Anuncio: $it" }, activity.registrationOpensAt.takeIf { it.isNotBlank() }?.let { "Preventa: $it" })
             if (dates.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(dates.joinToString(" · "), color = Muted, fontSize = 13.sp, lineHeight = 19.sp) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = if (hidden) onRestore else onHide) {
+                    Text(if (hidden) "RECUPERAR" else "OCULTAR", color = if (hidden) Accent else Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
                 IconButton(onClick = { shareActivity(context, activity, agendaUrl) }) { Icon(painterResource(R.drawable.ic_share), contentDescription = "Compartir actividad", tint = Muted) }
                 IconButton(onClick = { addToCalendar(context, activity) }) { Icon(painterResource(R.drawable.ic_calendar_month), contentDescription = "Añadir al calendario", tint = Accent) }
                 if (activity.sourceUrl.startsWith("https://")) IconButton(onClick = { openUrl(context, activity.sourceUrl) }) { Icon(painterResource(R.drawable.ic_open_in_new), contentDescription = "Abrir fuente", tint = Muted) }
@@ -568,6 +644,7 @@ private fun SettingsDialog(
     current: String, notifications: Boolean, selectedCity: String, selectedCategory: String,
     cities: List<String>, categories: List<String>, onlyInterests: Boolean, backupStatus: String?,
     anchorLabel: String, cityQuery: String, radiusKm: Float, locationStatus: String, interests: Interests,
+    hiddenCount: Int, onShowHidden: () -> Unit,
     onDismiss: () -> Unit, onEditInterests: () -> Unit, onExportSettings: () -> Unit,
     onExportFavorites: () -> Unit, onImportSettings: () -> Unit, onAbout: () -> Unit, onCity: (String) -> Unit,
     onCategory: (String) -> Unit, onOnlyInterests: (Boolean) -> Unit,
@@ -673,6 +750,12 @@ private fun SettingsDialog(
                             Switch(checked = notifications, onCheckedChange = onNotifications)
                         }
                         Text("La primera sincronización establece una línea base silenciosa. Android puede retrasar los avisos según el ahorro de batería.", color = Muted, fontSize = 11.sp)
+                    }
+                    SettingsSection("EVENTOS OCULTOS", "Las fichas que descartes desaparecen de la agenda principal, pero se conservan aquí para poder recuperarlas.") {
+                        Text("$hiddenCount fichas ocultadas", color = Muted, fontSize = 13.sp)
+                        OutlinedButton(onClick = onShowHidden, modifier = Modifier.fillMaxWidth()) {
+                            Text("VER FICHAS OCULTADAS", color = Accent)
+                        }
                     }
                     SettingsSection("COPIA DE SEGURIDAD", "Guarda tus preferencias completas o mueve tus favoritos por separado.") {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
