@@ -435,8 +435,8 @@ private fun RuaHome() {
         onSave = { saveInterests(it); interestsOpen = false })
 
     if (settingsOpen) SettingsDialog(serverUrl, notifications, filterCity, filterCategory, cities, categories, onlyInterests, backupStatus,
-        hiddenCount = hiddenActivities.size, onShowHidden = { settingsOpen = false; hiddenOpen = true },
         anchorLabel, cityQuery, radiusKm, locationStatus, interests,
+        hiddenCount = hiddenActivities.size, onShowHidden = { settingsOpen = false; hiddenOpen = true },
         onDismiss = { settingsOpen = false }, onEditInterests = { settingsOpen = false; interestsOpen = true },
         onCityQuery = { cityQuery = it }, onChooseCity = { if (it.isNotBlank()) chooseCity(it.trim()) },
         onCurrentLocation = { requestCurrentLocation() }, onRadiusChange = { radiusKm = it },
