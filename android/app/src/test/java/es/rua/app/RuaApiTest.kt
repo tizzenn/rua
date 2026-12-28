@@ -83,6 +83,12 @@ class RuaApiTest {
         assertEquals(emptyList<RuaActivity>(), RuaApi.parseActivities("""{"otra":1}"""))
     }
 
+    @Test fun hiddenArchiveRoundTripsCompleteActivitySnapshots() {
+        val original = RuaApi.parseActivities(sample)
+        val restored = RuaApi.parseActivities(RuaApi.encodeActivities(original))
+        assertEquals(original, restored)
+    }
+
     @Test fun parsesCategoriesObjectAndArrayForms() {
         val expected = mapOf("musica" to "Música", "rap" to "Rap y hip-hop")
         val obj = """{"categories":[{"id":"musica","name":"Música"},{"id":"rap","name":"Rap y hip-hop"},{"name":"sin id"}]}"""

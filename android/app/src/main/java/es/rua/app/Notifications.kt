@@ -10,6 +10,8 @@ import androidx.core.content.ContextCompat
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -31,6 +33,13 @@ object RuaNotifications {
         val request = PeriodicWorkRequestBuilder<RuaSyncWorker>(6, TimeUnit.HOURS)
             .setConstraints(constraints).build()
         manager.enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+    }
+
+    fun checkNow(context: Context) {
+        val request = OneTimeWorkRequestBuilder<RuaSyncWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork("rua-immediate-sync", ExistingWorkPolicy.KEEP, request)
     }
 
     fun channel(context: Context) {
@@ -70,16 +79,26 @@ class RuaSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             }
 
             val interests = Interests(
-                prefs.getStringSet("interest_categories", emptySet()).orEmpty().toSet(),
-                prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().toSet(),
-                prefs.getStringSet("interest_artists", emptySet()).orEmpty().toSet()
+                categories = prefs.getStringSet("interest_categories", emptySet()).orEmpty().toSet(),
+                municipalities = prefs.getStringSet("interest_municipalities", emptySet()).orEmpty().toSet(),
+                followedArtists = prefs.getStringSet("interest_artists", emptySet()).orEmpty().toSet(),
+                musicStyles = prefs.getStringSet("interest_music_styles", emptySet()).orEmpty().toSet()
             )
+            val onlyInterests = prefs.getBoolean("only_interests", false)
+            val cityFilter = prefs.getString("filter_city", "Todas") ?: "Todas"
+            val categoryFilter = prefs.getString("filter_category", "Todas") ?: "Todas"
+            val hiddenIds = prefs.getStringSet("hidden_activity_ids", emptySet()).orEmpty()
             val anchorLat = prefs.getString("anchor_lat", null)?.toDoubleOrNull()
             val anchorLon = prefs.getString("anchor_lon", null)?.toDoubleOrNull()
             val radius = prefs.getFloat("radius_km", 25f).toDouble()
-            val notices = Activities.notices(activities, previousStates, interests).filter { notice ->
-                if (anchorLat == null || anchorLon == null) true
-                else Geo.withinRadius(notice.activity.latitude, notice.activity.longitude, anchorLat, anchorLon, radius)
+            // Los avisos reproducen la lista principal: filtros rápidos, radio, intereses
+            // solo cuando están configurados como filtro excluyente y fichas no ocultadas.
+            val notices = Activities.notices(activities.filterNot { Activities.key(it) in hiddenIds }, previousStates, Interests()).filter { notice ->
+                val activity = notice.activity
+                (cityFilter == "Todas" || activity.municipality.equals(cityFilter, true)) &&
+                    (categoryFilter == "Todas" || activity.categories.any { it.equals(categoryFilter, true) }) &&
+                    (!onlyInterests || interests.matches(activity)) &&
+                    (anchorLat == null || anchorLon == null || Geo.withinRadius(activity.latitude, activity.longitude, anchorLat, anchorLon, radius))
             }
 
             // El permiso puede revocarse mientras se descarga la agenda. En ese caso no avanzamos el estado.
