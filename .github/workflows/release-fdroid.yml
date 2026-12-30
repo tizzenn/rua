@@ -108,7 +108,7 @@ jobs:
             No requiere cuenta y no incorpora publicidad, analítica, Firebase,
             Google Play Services ni SDKs de seguimiento.
           Categories:
-            - Internet
+            - Schedule
           License: AGPL-3.0-only
           AuthorName: tizzenn
           WebSite: https://github.com/tizzenn/rua

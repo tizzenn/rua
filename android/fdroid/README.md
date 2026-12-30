@@ -1,112 +1,115 @@
 # Preparación de publicación en F-Droid
 
-Este directorio contiene material de preparación. **No significa que Rúa esté publicada ni que esta receta esté lista para enviarse todavía.** La ficha definitiva debe incorporarse al repositorio oficial fdroiddata cuando exista una versión estable etiquetada y verificada.
+Este directorio contiene material de preparación. **No significa que Rúa esté publicada en el catálogo oficial de F-Droid ni que la receta esté lista para enviarse.** La inclusión oficial sigue pendiente.
+
+## Estado de la solicitud oficial
+
+- Primera propuesta: [fdroiddata MR !62940](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/62940).
+- Estado: cerrada por F-Droid el 18 de diciembre de 2026.
+- Motivos indicados por el mantenedor: no se siguió la plantilla de Merge Request y la app todavía no cumplía la política de mantenimiento público durante más de seis meses.
+- No fue un rechazo por un error de compilación de la app.
+- **No volver a abrir una propuesta equivalente hasta cumplir el requisito temporal** y completar los puntos de la plantilla. Mantener el desarrollo y las versiones de forma pública, con cambios verificables y fechas visibles.
+
+Se ha preparado [SUBMISSION_MR_TEMPLATE.md](SUBMISSION_MR_TEMPLATE.md) con la plantilla oficial de nuevas aplicaciones y respuestas específicas para Rúa. Las casillas pendientes son deliberadas: no se deben marcar como hechas sin evidencia.
 
 ## Identidad de la aplicación
 
-- Application ID: es.rua.app
+- Application ID: `es.rua.app`
 - Nombre: Rúa
-- Versión de desarrollo prevista en esta rama: 0.4.0 (versionCode 4; aún no es lanzamiento F-Droid) (no declarar todavía como versión final de F-Droid)
-- Licencia del repositorio: GNU AGPL v3 (confirmar que todos los recursos y componentes de Android quedan cubiertos y conservar los avisos).
+- Versión del código integrado: 0.4.0 (versionCode 4). No se ha declarado como lanzamiento estable de F-Droid.
+- Licencia declarada: AGPL-3.0-only (revisar también licencias de recursos y dependencias antes de solicitar inclusión).
 - Código: https://github.com/tizzenn/rua
 - Incidencias: https://github.com/tizzenn/rua/issues
-- Subproyecto Android: android/
+- Subproyecto Android: `android/`
 
 ## Metadatos de la ficha upstream
 
-Ya se han añadido descripciones y changelog en `fastlane/metadata/android/en-US/` y `fastlane/metadata/android/es-ES/`, además del icono PNG rojo/negro en la ruta inglesa. Faltan capturas de pantalla reales de la versión final: no se deben sustituir por mockups ni capturas de una build antigua. Tras validar el APK en un dispositivo, añadir al menos dos capturas de la lista y de Ajustes.
+La ficha de usuario final debe mantenerse en el repositorio de Rúa, no duplicarse en fdroiddata. La carpeta Fastlane debe incluir descripción, resumen, icono, changelog y capturas reales; el locale `en-US` es obligatorio para la propuesta. Comprobar el árbol actual antes de enviar: las capturas reales de la versión final siguen pendientes según la revisión previa.
+
+La categoría propuesta para la app es `Schedule` (agenda de actividades), en lugar de la categoría generalista `Internet`. Está aplicada en el ejemplo de metadata y en el workflow del repositorio F-Droid personal; validar con `fdroid lint` al preparar una versión.
 
 ## Construcción prevista
 
-El proyecto usa Gradle Kotlin DSL, Android Gradle Plugin 8.7.3, Gradle 8.9, Kotlin 2.0.21, JDK 17 y Android SDK Platform 35. El módulo Android es android/app.
+El proyecto usa Gradle Kotlin DSL, Android Gradle Plugin 8.7.3, Gradle 8.9, Kotlin 2.0.21, JDK 17 y Android SDK Platform 35. El módulo Android es `android/app`.
 
-La receta de fdroiddata debe construir desde el código fuente, no descargar el APK de GitHub Actions. Esquema previsto para la ficha externa:
+La receta de fdroiddata debe construir desde el código fuente, no descargar el APK de GitHub Actions:
 
-- RepoType: git
-- Repo: https://github.com/tizzenn/rua
-- Build subdir: android
-- Build system: Gradle
-- Gradle task de publicación: assembleRelease (F-Droid firma el APK que genera)
-- commit: SHA completo de un commit/tag de lanzamiento, nunca una rama móvil.
+- `RepoType: git`
+- `Repo: https://github.com/tizzenn/rua`
+- `subdir: android`
+- Gradle: `assembleRelease`
+- `commit`: SHA completo e inmutable del lanzamiento, no una rama ni el nombre del tag.
 
-La plantilla metadata.yml.example es orientativa. Sustituir todos los marcadores por los valores de la versión final y validar con fdroid lint antes de enviar el MR a fdroiddata.
+El archivo `metadata.yml.example` es orientativo. Añadir el bloque `Builds` solo cuando exista un tag estable y se haya validado la receta. No activar actualización automática hasta verificar la convención de tags y la compatibilidad con fdroidserver.
 
-## APK de CI para pruebas
+## APK de CI y canales de distribución
 
-El artefacto `app-release-unsigned.apk` se mantiene para validar la salida que compilaría F-Droid. GitHub Actions genera además `app-release-debug-signed.apk`, firmado con la clave debug efímera del runner, exclusivamente para instalar y probar el comportamiento de release. Esa firma NO sirve para distribuir ni actualizar instalaciones finales y no se debe enviar a F-Droid.
+El artefacto `app-release-unsigned.apk` sirve para comprobar la salida de publicación sin firma. El APK `app-release-debug-signed.apk` generado por CI usa una clave debug efímera y es solo para pruebas: no distribuirlo.
+
+Hay dos canales diferentes y sus firmas no deben confundirse:
+
+1. **Repositorio personal de tizzenn:** el workflow `.github/workflows/release-fdroid.yml` se activa con tags `v*`, firma el APK con la clave de Rúa y publica el índice del repositorio personal. Requiere los secretos indicados más abajo.
+2. **Catálogo oficial F-Droid:** fdroiddata compila desde el código fuente y F-Droid gestiona la firma del repositorio, salvo que se habilite y valide el mecanismo de compilaciones reproducibles y firma upstream que exija su política vigente.
+
+Una instalación firmada por una clave no se puede actualizar con otra clave. Antes de publicar el primer APK, decidir y documentar cómo se relacionarán las instalaciones del repositorio personal y las del catálogo oficial. No asumir que serán intercambiables.
 
 ## Requisitos antes de solicitar inclusión
 
+### Política y mantenimiento
+- [ ] Acreditar más de seis meses de mantenimiento público activo, según la política de inclusión de F-Droid.
+- [ ] Conservar un historial público claro: commits relevantes, versiones, incidencias atendidas y changelogs.
+- [ ] Completar y revisar la plantilla oficial en `SUBMISSION_MR_TEMPLATE.md`.
+- [ ] Encontrar o crear la incidencia RFP y referenciarla en la MR.
+- [ ] Confirmar contacto de mantenimiento y que el issue tracker está activo.
+
 ### Código y versiones
-- [ ] PR Android integrado en main tras CI verde y revisión funcional.
-- [ ] Application ID es.rua.app y la firma de actualización quedan congelados antes de la primera publicación.
+- [x] PR Android integrada en `main` (PR #12; merge commit `5c4aaacc68ef7b0a9137cc58db78450494198efd`).
+- [x] Application ID actual: `es.rua.app`.
 - [ ] Definir política de versionCode estrictamente creciente y versionName semántica.
-- [ ] Crear tag de lanzamiento firmado o verificable, desde un árbol limpio; la receta debe fijar el SHA completo.
-- [ ] No cambiar applicationId ni perder la clave de firma que se use para distribuir APKs fuera de F-Droid. Si F-Droid firma con su propia clave, las instalaciones de F-Droid no serán actualizables con APKs firmados por otra clave; decidir la estrategia de distribución antes de publicar.
+- [ ] Decidir estrategia de firma para ambos canales.
+- [ ] Crear tag de lanzamiento desde el árbol final y fijar el SHA completo en metadata.
+- [ ] Verificar que la metadata contiene solo la versión actual.
 
 ### Compilación y dependencias
-- [ ] Compilar assembleRelease desde una copia limpia del commit de lanzamiento.
-- [ ] Ejecutar testDebugUnitTest y todas las pruebas relevantes.
-- [ ] Verificar que F-Droid puede resolver las dependencias desde sus repositorios permitidos y compilar sin descargas ad hoc ni binarios precompilados.
-- [ ] Revisar dependencias transitivas y licencias; mantener solo componentes libres y sin SDKs propietarios.
-- [ ] Comparar el APK de CI con una compilación independiente y documentar diferencias; objetivo: compilación reproducible.
-- [ ] Confirmar que no se incluyen secretos, tokens, claves privadas, perfiles personales ni endpoints de desarrollo.
+- [ ] Compilar `assembleRelease` desde una copia limpia del commit de lanzamiento.
+- [ ] Ejecutar `testDebugUnitTest` y las pruebas pertinentes.
+- [ ] Verificar que F-Droid puede resolver dependencias con su infraestructura permitida, sin descargas ad hoc ni binarios precompilados.
+- [ ] Revisar dependencias transitivas y licencias.
+- [ ] Habilitar y demostrar compilaciones reproducibles según la política actual de F-Droid, o documentar una excepción aceptada por sus mantenedores.
+- [ ] Comprobar tamaño final y decidir si ABI splits aportarían una reducción significativa.
+- [ ] Ejecutar `fdroid lint` y resolver avisos y errores.
 
 ### Privacidad y permisos
-- [ ] Revisar manifest y permisos efectivos del APK (no solo el manifiesto fuente).
-- [ ] Confirmar que ubicación es opcional, se pide bajo acción explícita y no se envía al servidor de agenda.
-- [ ] Confirmar que no hay telemetría, publicidad, crash reporting ni rastreadores.
-- [ ] Mantener ajustes e historial en almacenamiento privado local; no incluirlos en los datos públicos de la agenda.
-- [ ] Verificar exportación/importación JSON, validación de archivos y advertencia sobre coordenadas incluidas en la copia.
-- [ ] Mantener allowBackup=false y explicar que las copias manuales son la vía de migración.
-- [ ] Publicar y enlazar la política de privacidad android/PRIVACY.md.
+- [ ] Revisar permisos efectivos del APK generado, no solo el manifiesto fuente.
+- [ ] Confirmar ubicación opcional, solicitud bajo acción explícita y que las coordenadas no se envían a la agenda.
+- [ ] Confirmar ausencia de telemetría, publicidad, crash reporting y rastreadores.
+- [ ] Verificar almacenamiento local de intereses e historial.
+- [ ] Verificar exportación/importación JSON y advertencia de que el backup puede incluir URL y coordenadas.
+- [ ] Mantener `allowBackup=false` y política de privacidad pública.
 
 ### Experiencia y materiales
-- [ ] Prueba en dispositivos reales: Android mínimo soportado, Android actual, ubicación denegada/aproximada/precisa, notificaciones, reinicio, actualización encima de versión anterior, importación/exportación y cambio de agenda.
-- [ ] Revisar accesibilidad, traducciones y textos de permisos.
-- [ ] Preparar icono final, capturas reales y descripción corta/larga en los idiomas que se vayan a mantener.
-- [ ] Completar changelog por versión y datos de contacto.
-- [ ] Revisar que el nombre y la descripción no prometen funciones aún no implementadas.
+- [ ] Probar la build final en dispositivos reales y versiones Android representativas.
+- [ ] Probar ubicación denegada/aproximada/precisa, notificaciones, reinicio, actualización, backup/restore y cambio de agenda.
+- [ ] Revisar accesibilidad y traducciones.
+- [ ] Añadir capturas reales de la versión final a Fastlane, incluyendo `en-US`.
+- [ ] Completar changelog y revisar que la descripción no prometa funciones ausentes.
 
 ## Política de firma y distribución
 
-F-Droid compila desde el código fuente y normalmente firma los APK con su clave de repositorio. La firma de F-Droid será distinta de la firma de un APK distribuido directamente por GitHub. Android no permite actualizar una instalación con APK firmado por una clave distinta. Antes del primer lanzamiento hay que decidir si:
-1. F-Droid será el canal principal y se aceptará que su firma sea independiente; o
-2. se configurará un procedimiento de compilación reproducible y verificación de APKs upstream para conservar una identidad de firma común cuando la infraestructura de F-Droid lo permita.
+F-Droid compila desde el código fuente. Si no se habilitan compilaciones reproducibles y el procedimiento de firma upstream requerido, el APK del catálogo oficial se firmará con la clave del repositorio F-Droid. La firma de la distribución personal de tizzenn es independiente. Android no permite actualizar una instalación con un APK firmado por una clave distinta.
 
 No subir keystores ni contraseñas al repositorio ni a GitHub Actions.
 
-## Envío
-
-Cuando todos los puntos estén cerrados:
-1. Crear la versión y tag definitivos en este repositorio.
-2. Probar la receta con fdroidserver y validar metadata con fdroid lint.
-3. Crear una rama en https://gitlab.com/fdroid/fdroiddata y añadir metadata/es.rua.app.yml con el SHA exacto del lanzamiento.
-4. Abrir el Merge Request siguiendo la guía oficial de F-Droid.
-5. Atender la revisión de metadatos, licencia, permisos, dependencias y compilación reproducible.
-
-Referencias oficiales:
-- https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/
-- https://f-droid.org/docs/Build_Metadata_Reference/
-- https://f-droid.org/docs/Reproducible_Builds/
-
-
 ## Publicación automática en el repositorio personal
 
-El workflow `.github/workflows/release-fdroid.yml` publica al crear un tag `v*`.
-Compila `android/app:assembleRelease`, crea una GitHub Release y actualiza
-el índice del repositorio personal `tizzenn/fdroid`. No usa la firma debug
-de CI.
+El workflow `.github/workflows/release-fdroid.yml` publica al crear un tag `v*`. Antes de crear el primer tag, configura los secretos en **Settings → Secrets and variables → Actions** de `tizzenn/rua`:
 
-Antes de crear el primer tag, configura estos secretos en
-**Settings → Secrets and variables → Actions** del repositorio `tizzenn/rua`:
-
-- `RUA_KEYSTORE_B64`: keystore PKCS12 de firma propia, codificado en Base64.
+- `RUA_KEYSTORE_B64`: keystore PKCS12 de firma propia codificado en Base64.
 - `RUA_KEYSTORE_PASS`: contraseña del almacén.
-- `RUA_KEY_ALIAS`: alias de la clave (opcional; por defecto `rua`).
+- `RUA_KEY_ALIAS`: alias (opcional; por defecto `rua`).
 - `RUA_KEY_PASS`: contraseña de la clave (opcional; por defecto la del almacén).
-- `FDROID_DEPLOY_KEY`: clave privada SSH con acceso de escritura al repositorio `tizzenn/fdroid`.
-- `FDROID_KEYSTORE_B64` y `FDROID_KEYSTORE_PASS`: keystore y contraseña del índice F-Droid personal; deben ser los mismos que ya usan Lembra y Bote.
+- `FDROID_DEPLOY_KEY`: clave privada SSH con acceso de escritura a `tizzenn/fdroid`.
+- `FDROID_KEYSTORE_B64` y `FDROID_KEYSTORE_PASS`: keystore y contraseña del índice personal, que deben coincidir con los usados por las otras apps de ese repositorio.
 
 Genera una clave exclusiva de Rúa en una máquina segura con JDK 17:
 
@@ -116,10 +119,12 @@ keytool -genkeypair -v -keystore rua-release.p12 -storetype PKCS12 \
 base64 -w0 rua-release.p12
 ```
 
-Guarda el resultado Base64 como secreto `RUA_KEYSTORE_B64` y conserva
-una copia segura del archivo y sus contraseñas fuera de GitHub. La clave
-de firma de Rúa no debe compartirse con Lembra ni Bote.
+Guarda el keystore y sus contraseñas fuera de GitHub en una copia segura. La clave de Rúa no debe compartirse con otras aplicaciones. No crees el tag de publicación hasta haber probado el APK y confirmado todos los secretos.
 
-No crees el tag de publicación hasta haber probado la APK en un dispositivo
-real y confirmado que todos los secretos están configurados. La primera
-publicación fija la identidad de firma para todas las actualizaciones futuras.
+## Referencias oficiales
+
+- [F-Droid Inclusion Policy](https://f-droid.org/docs/Inclusion_Policy/)
+- [Submitting to F-Droid: Quick Start Guide](https://f-droid.org/docs/Submitting_to_F-Droid_Quick_Start_Guide/)
+- [Build Metadata Reference](https://f-droid.org/docs/Build_Metadata_Reference/)
+- [Reproducible Builds](https://f-droid.org/docs/Reproducible_Builds/)
+- [fdroiddata contribution guide](https://gitlab.com/fdroid/fdroiddata/-/blob/master/CONTRIBUTING.md)
